@@ -20,7 +20,8 @@ stabilizer of E (permute the pairs, swap inside a pair).
 Environment: FZN (default 1: write OUT.fzn directly, see write_fzn, and run fzn-chuffed; 0: write
 OUT.dzn for models/o7.mzn and run SOLVER through MiniZinc), SOLVER (default chuffed), TL per round
 in s (default 3600), ENC (1 XOR, 2 sums, MiniZinc path only), MZN, DMIN, CHUFFED, SEED and SEEDE
-(words added before the first round, see seed_words). PIDs go to OUT.pid.
+(words added before the first round, see seed_words), XORCL (1: write each XOR as 4 clauses, which
+baguette needs). PIDs go to OUT.pid.
 """
 import os, sys, subprocess, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -35,6 +36,7 @@ DMIN = os.environ.get("DMIN", "/scratch/arthur/codes-cp-work/bin/dmin")
 SOLVER = os.environ.get("SOLVER", "chuffed"); TL = int(os.environ.get("TL", "3600"))
 ENC = int(os.environ.get("ENC", "1"))
 FZN = os.environ.get("FZN", "1") == "1"                 # write FlatZinc directly and run fzn-chuffed
+XORCL = os.environ.get("XORCL", "0") == "1"             # XOR as clauses, for solvers without bool_xor
 CHUFFED = os.environ.get("CHUFFED", "/scratch/arthur/mzn/MiniZincIDE-2.10.1-x86_64-linux-gnu/bin/fzn-chuffed")
 nc = 10 - k
 bit = lambda r, j, s: 1 + 3 * (r * nc + j) + s          # index of bit s of M[r][j]
@@ -152,7 +154,12 @@ def write_fzn():
         S = tuple(sorted(S))
         if len(S) == 1: return mbn[S[0] - 1]
         if S in par: return par[S]
-        prev = parity(S[:-1]); v = var(); C.append(f"bool_xor({prev},{mbn[S[-1] - 1]},{v})")
+        prev = parity(S[:-1]); v = var(); x = mbn[S[-1] - 1]
+        if XORCL:                                            # v = prev xor x as 4 clauses (baguette)
+            C.extend([f"bool_clause([{prev},{x}],[{v}])", f"bool_clause([],[{v},{prev},{x}])",
+                  f"bool_clause([{v},{x}],[{prev}])", f"bool_clause([{v},{prev}],[{x}])"])
+        else:
+            C.append(f"bool_xor({prev},{x},{v})")
         par[S] = v; return v
     ints = {}
     def as_int(v):
