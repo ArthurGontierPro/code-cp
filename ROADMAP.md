@@ -26,7 +26,8 @@ tourne et ce qui vient ensuite.
 
 ## En cours sur le nœud
 
-Rien au 19/11 au soir. La certification de P48 par baguette et ses tests d'équivalence ont été arrêtés
+Dans la nuit du 19/11, quatre boucles R4 d'ordre 7 pour k = 4 et 5 (`notes/r4-order7.md`, `notes/etat.md`).
+Avant cela, rien ne tournait. La certification de P48 par baguette et ses tests d'équivalence ont été arrêtés
 le 19/11 (ancien binaire, 52 millions de vecteurs à énumérer sans résultat en 28 h). Les boucles
 paresseuses du modèle d'automorphismes sont arrêtées depuis le 18/11. Elles ne convergeaient pas, même
 en longueur 48. Seul l'ordre 23 en longueur 48 a abouti, et il retrouve QR48. Ce qui reste à faire est
@@ -38,6 +39,8 @@ listé dans `notes/etat.md`.
   décomposition de Feulner et Nebe : énumérer les codes composants (C1 sur F8 avec d(C1) ≥ 4 et
   d(C1⊥) ≥ 4), puis les recoller, chaque étape étant un problème CP borné et certifiable. D'abord
   l'ordre 7 en 72 (reproduire leur théorème), puis l'ordre 5 en 72 et en 96 (`notes/length96.md`).
+  Commencé le 19/11 (`notes/r4-order7.md`) : D0 est fixé par leur lemme 4.1 et on travaille sur le
+  code D de longueur 70. Le cas k = 3 est certifié par VeriPB. Les cas k = 4 et 5 sont en cours.
 - **R5. La chaîne de confiance.** Pour l'instant on teste la faisabilité et on comprend ce qu'on fait.
   Si un résultat en vaut la peine, on le refera avec la chaîne complète, c'est-à-dire des découpages et
   des symétries justifiés dans la preuve, puis la vérification par CakePB.

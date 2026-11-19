@@ -4,12 +4,10 @@
 
 ## Au 19/11, nuit
 
-Ce qui tourne sur le nœud pour codes-cp :
-- la seconde passe du benchmark (232 runs d'1 h, 92 à la fois), lancée vers 18 h. Le PID du
-  lanceur est dans `benchmark/results/phase1-p2/pid`, les `.res` vont dans
-  `benchmark/results/phase1-p2/`, et la liste des runs est `$WORK/benchmark/phase1-pass2-jobs.tsv` ;
-- `$WORK/o7/launch.sh` (PID dans `$WORK/o7/launch.pid`), qui lancera les boucles R4 k = 4 et 5
-  dès que le benchmark laissera au plus 90 runs (`notes/r4-order7.md`).
+Ce qui tourne sur le nœud pour codes-cp, ce sont quatre boucles R4 d'ordre 7 (`notes/r4-order7.md`),
+chacune dans un scope systemd à 32 Go, sous `$WORK/o7` : `o7-k4frob`, `o7-k5frob`, `o7-k4m`, `o7-k5m`.
+Le journal de chaque tour est dans `$WORK/o7/<nom>.log`, les PID dans `<nom>.pid`. On les arrête par
+`systemctl --user stop o7-<nom>.scope`. La seconde passe du benchmark est finie.
 
 ### Fait le 19/11
 
@@ -50,13 +48,26 @@ Ce qui tourne sur le nœud pour codes-cp :
   toutes d(D) = 8, la ligne k = 3 du tableau I) et par CP (UNSAT à la racine). Un mot de poids 12
   (E sur deux paires plus un mot de poids 4 de C1⊥) fixe l'ensemble d'information pour k = 4 et 5.
 
+### Fait dans la nuit du 19/11
+
+- La seconde passe du benchmark (232 runs d'1 h, aucune réponse fausse), dans `benchmark/README.md`.
+  En 1 h, qr72_min est prouvé par les MILP, QR80 sans symétrie par CryptoMiniSat seul, et QR104
+  par personne. Mesure à part : sur rand80s3_w9, Gecode finit avec 93 000 échecs par seconde,
+  Chuffed n'a pas fini avec 28 000, et il ne fait aucun retour arrière non chronologique.
+- R4, k = 3 certifié. Le dernier tour (84 395 mots, normalisation TOPS) est UNSAT pour Chuffed et
+  pour baguette b403e28 (17 nœuds), et VeriPB vérifie la preuve de 2,7 Mo en 1 s. La raison tient en
+  une ligne : pour k ≤ 3, quatre colonnes de [I | M] sont toujours liées, donc C1⊥ a un mot sur
+  toute réunion de deux paires de E, et D a un mot de poids ≤ 12.
+- R4, k = 4 et 5 : la boucle paresseuse ne converge pas en quelques heures. Les chiffres et les
+  pistes sont dans `notes/r4-order7.md`.
+
 ### Reste à faire
 
-1. R4 ordre 7, k = 4 et 5 : suivre les boucles paresseuses. Si elles convergent, refaire le dernier
-   tour avec baguette ou GCS pour une preuve VeriPB. Sinon, regarder combien de mots chaque tour
-   ajoute et aplatir directement en FlatZinc (l'aplatissement MiniZinc prend 140 s pour 5 000 mots).
-2. Lire la seconde passe du benchmark (`run/score.py results/phase1-p2 3600`, `run/best.py`) et
-   l'ajouter à `benchmark/README.md`.
+1. R4 ordre 7, k = 4 et 5 : lire où en sont les boucles. Si aucune n'a fini, choisir une des pistes de
+   `notes/r4-order7.md` (casser le groupe d'ordre 384, ajouter d'avance le type de mot dominant,
+   découper par le motif des zéros de M).
+2. La normalisation TOPS et le choix de l'ensemble d'information ne sont pas dans la preuve de k = 3.
+   Les justifier par dominance, comme la piste 7, si le résultat doit être certifié de bout en bout.
 3. Signaler à baguette (WORKLOG, Cross-session requests) les nœuds par seconde et le profil
    ci-dessus. Pas fait cette nuit, parce que c'est un fichier d'un autre dépôt.
 4. GaussMaxHS (MaxSAT avec XOR natifs), si une licence CPLEX est disponible.
