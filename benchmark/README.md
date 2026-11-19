@@ -131,7 +131,10 @@ solveurs à 1 h : 232 runs, `$WORK/benchmark/phase1-pass2-jobs.tsv`, résultats 
 | lin_39_10_15 (P3) | Kissat 623 s, CaDiCaL 2 400 s |
 
 Sur les deux codes aléatoires UNSAT, Gecode, qui n'apprend rien, finit (1 608 à 3 032 s) là où
-Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche. Sur QR48, Chuffed
-parcourt l'arbre de Gecode à peu près à la même vitesse (`dom/report.md`, section 4.7). Que ses
-clauses apprises le ralentissent au fil d'un run long est une interprétation, que nous n'avons pas
-mesurée sur ces instances.
+Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche. Mesuré le 19/11
+sur rand80s3_w9 (sommes, un run de chaque, `$WORK/nps/r80/`) : Gecode prouve UNSAT avec
+186 325 219 échecs en 1 999 s, soit 93 000 échecs par seconde. Chuffed en est à 104 774 948 échecs
+au bout de 3 700 s, soit 28 000 par seconde, avec `backjumps=0` et 2 090 purges de sa base de
+clauses apprises. Ses clauses ne lui font sauter aucun niveau, et il parcourt le même arbre 3,3 fois
+plus lentement par échec. Sur QR48, où les runs durent moins d'une seconde, les deux allaient à la
+même vitesse (`dom/report.md`, section 4.7).
