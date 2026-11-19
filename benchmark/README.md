@@ -135,6 +135,6 @@ Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche.
 sur rand80s3_w9 (sommes, un run de chaque, `$WORK/nps/r80/`) : Gecode prouve UNSAT avec
 186 325 219 échecs en 1 999 s, soit 93 000 échecs par seconde. Chuffed en est à 104 774 948 échecs
 au bout de 3 700 s, soit 28 000 par seconde, avec `backjumps=0` et 2 090 purges de sa base de
-clauses apprises. Ses clauses ne lui font sauter aucun niveau, et il parcourt le même arbre 3,3 fois
-plus lentement par échec. Sur QR48, où les runs durent moins d'une seconde, les deux allaient à la
+clauses apprises. Ses clauses ne lui font sauter aucun niveau. Comme il n'a pas fini, on ne sait pas si
+elles élaguent une partie de l'arbre, mais par échec il est 3,3 fois plus lent que Gecode. Sur QR48, où les runs durent moins d'une seconde, les deux allaient à la
 même vitesse (`dom/report.md`, section 4.7).
