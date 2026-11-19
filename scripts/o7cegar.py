@@ -21,7 +21,9 @@ Environment: FZN (default 1: write OUT.fzn directly, see write_fzn, and run fzn-
 OUT.dzn for models/o7.mzn and run SOLVER through MiniZinc), SOLVER (default chuffed), TL per round
 in s (default 3600), ENC (1 XOR, 2 sums, MiniZinc path only), MZN, DMIN, CHUFFED, SEED and SEEDE
 (words added before the first round, see seed_words), XORCL (1: write each XOR as 4 clauses, which
-baguette needs). PIDs go to OUT.pid.
+baguette needs), FROB (1: add with each light word its images by the Frobenius x -> x^2, which fixes
+E, the scalar 1 and so the TOPS normalization: they are light words of D(Frob M), another solution
+the next rounds would otherwise have to find). PIDs go to OUT.pid.
 """
 import os, sys, subprocess, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -37,6 +39,7 @@ SOLVER = os.environ.get("SOLVER", "chuffed"); TL = int(os.environ.get("TL", "360
 ENC = int(os.environ.get("ENC", "1"))
 FZN = os.environ.get("FZN", "1") == "1"                 # write FlatZinc directly and run fzn-chuffed
 XORCL = os.environ.get("XORCL", "0") == "1"             # XOR as clauses, for solvers without bool_xor
+FROB = os.environ.get("FROB", "0") == "1"               # also add the Frobenius images of each light word
 CHUFFED = os.environ.get("CHUFFED", "/scratch/arthur/mzn/MiniZincIDE-2.10.1-x86_64-linux-gnu/bin/fzn-chuffed")
 nc = 10 - k
 bit = lambda r, j, s: 1 + 3 * (r * nc + j) + s          # index of bit s of M[r][j]
@@ -74,6 +77,9 @@ def word_terms(eu, a, b):
 
 def evaluate(terms, mb):
     return sum((c ^ (sum(mb[i - 1] for i in S) & 1)) << n for n, (c, S) in enumerate(terms))
+
+def frob(v, t):                                          # v(x^(2^t)) on a 7-bit block
+    return sum(1 << (j * 2 ** t % 7) for j in range(7) if v >> j & 1)
 
 def decompose(w):
     blk = [(w >> (7 * c)) & 0x7F for c in range(10)]
@@ -262,8 +268,12 @@ while True:
         key = decompose(w)
         terms = word_terms(*key)
         assert evaluate(terms, mb) == w, "decomposition"
-        if key not in words:
-            words[key] = terms; new += 1
+        keys = [key]
+        if FROB:                                         # images by x -> x^2 and x -> x^4
+            keys += [(key[0], tuple(frob(v, t) for v in key[1]), tuple(frob(v, t) for v in key[2])) for t in (1, 2)]
+        for kk in keys:
+            if kk not in words:
+                words[kk] = terms if kk == key else word_terms(*kk); new += 1
     say(f"round {rnd}: {dt:.1f} s {stats}, d(D) = {minw}, {len(light)} light words, {new} new, {len(words)} in all")
     if new == 0:
         say("no new word: the model does not exclude this M, stop"); break
