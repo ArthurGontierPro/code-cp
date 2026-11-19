@@ -41,6 +41,11 @@ cases de M sont non nulles, ce qui permet de mettre M[0][j] = 1 et M[r][0] = 1.
   bas), le premier tour est UNSAT en 16 nœuds et 11 s. Sans ces mots, le second tour ne finit pas en
   5 min.
 
+- Preuve : le même tour avec les XOR en clauses (`XORCL=1`), résolu par baguette b403e28 avec
+  `--proof`. UNSAT en 17 nœuds et 16,8 s, une preuve de 2,7 Mo, que VeriPB 3.0.2 vérifie en 1,05 s
+  (`$WORK/o7/k3proof/`, `proof.sh`). La preuve couvre le modèle tel qu'il est écrit, c'est-à-dire les
+  84 395 mots et la normalisation TOPS. Ce qui reste hors preuve est listé à la fin.
+
 La FlatZinc est écrite directement par `o7cegar.py` (une variable de parité par ensemble de bits de
 M, partagée entre les mots, et une inégalité par mot). Le tour qui prenait 140 s par MiniZinc en
 prend 0,9.
@@ -106,4 +111,5 @@ qu'il dépassait les 92 runs.
 - Les contraintes ajoutées par la boucle sont des mots de D écrits comme fonctions de M. Chacune est
   vraie pour tout vrai code, mais leur traduction en bits n'est contrôlée que sur la M du tour où
   elles sont trouvées (assert dans `o7cegar.py`).
-- Aucune preuve VeriPB n'a encore été produite sur o7.mzn.
+- La normalisation TOPS et le choix de l'ensemble d'information sont justifiés dans ce fichier, pas
+  dans la preuve (il faudrait des pas de dominance, comme pour la piste 7).
