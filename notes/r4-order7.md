@@ -36,6 +36,15 @@ cases de M sont non nulles, ce qui permet de mettre M[0][j] = 1 et M[r][0] = 1.
   dont le D a 5 348 mots de poids < 16. Avec ces 5 348 contraintes, le second tour est UNSAT à la
   racine (1 nœud). L'aplatissement prend 140 s.
 
+- CP sans l'argument d'hyperovale (`SEED=3 SEEDE=1 o7cegar.py k3ts 3 tops`) : avec la normalisation
+  générale TOPS, qui n'impose pas les cases non nulles, et 84 395 mots ajoutés d'avance (voir plus
+  bas), le premier tour est UNSAT en 16 nœuds et 11 s. Sans ces mots, le second tour ne finit pas en
+  5 min.
+
+La FlatZinc est écrite directement par `o7cegar.py` (une variable de parité par ensemble de bits de
+M, partagée entre les mots, et une inégalité par mot). Le tour qui prenait 140 s par MiniZinc en
+prend 0,9.
+
 La raison est simple, et elle se lit à la main. Prenons le mot de φ0(E) qui vaut 1 sur les cycles
 0 à 3 (deux paires) et ajoutons-lui b·(ligne 0 de [conj(M)^T | e2 I]), dont le support est
 exactement {0, 1, 2, 3} une fois M normalisée. Sur chacun de ces 4 cycles le bloc vaut e0 + (un
@@ -62,6 +71,14 @@ met à 1 la première case non nulle de chaque colonne, puis, ligne par ligne, l
 nulle qui n'est pas en tête de sa colonne. Le Frobenius et les permutations de paires qui gardent
 l'ensemble d'information ne sont pas cassés.
 
+## Les mots ajoutés d'avance
+
+`SEED=3` ajoute tous les mots sans partie E qui ont au plus 3 coefficients non nuls sur les lignes de
+C1 et de C1⊥. Ils disent d(C1) ≥ 4 et d(C1⊥) ≥ 4, parce qu'un tel mot pèse 4 par coordonnée F8 non
+nulle. `SEEDE=1` ajoute, pour chaque réunion S de deux paires, le mot de E sur S plus toutes les
+combinaisons des lignes de C1 et de C1⊥ dont la coordonnée identité est dans S. Ce sont les mots de
+poids 12 décrits plus haut. Chacun de ces mots est une contrainte vraie pour tout vrai code.
+
 ## Les mots légers d'un code k = 3
 
 Sur une des 7 200 matrices, D a 735 mots de poids < 16, de trois types, et tous utilisent E.
@@ -75,7 +92,7 @@ Sur une des 7 200 matrices, D a 735 mots de poids < 16, de trois types, et tous 
 ## En cours
 
 `$WORK/o7/launch.sh` attend que la seconde passe du benchmark laisse au plus 90 runs, puis lance
-`scripts/o7cegar.py k4tops 4 tops` et `k5tops 5 tops`, chacun dans un scope systemd `o7-k4`,
+`SEED=3 SEEDE=1 scripts/o7cegar.py k4tops 4 tops` et `k5tops 5 tops`, chacun dans un scope systemd `o7-k4`,
 `o7-k5` avec `MemoryMax=32G`. Le résultat de chaque tour va dans `$WORK/o7/k4tops.log` et
 `k5tops.log`, les PID dans `k4tops.pid` et `k5tops.pid`. Un premier essai le 19/11 donnait, au
 premier tour, 3 913 mots légers pour k = 4 et 3 444 pour k = 5. Il a été arrêté au second tour parce

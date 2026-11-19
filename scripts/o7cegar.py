@@ -17,8 +17,10 @@ that carries a weight-4 word of C1⊥ (or C1) gives, with the E word on those 4 
 weight 12 (weight 3 per cycle). So every union of two pairs is an information set of C1 when k = 4,
 and when k = 5 every union of three pairs has rank 5, which contains {0, 1, 2, 3, 4} up to the
 stabilizer of E (permute the pairs, swap inside a pair).
-Environment: SOLVER (default chuffed), TL per round in s (default 3600), ENC (1 XOR, 2 sums),
-MZN, DMIN. PIDs go to OUT.pid.
+Environment: FZN (default 1: write OUT.fzn directly, see write_fzn, and run fzn-chuffed; 0: write
+OUT.dzn for models/o7.mzn and run SOLVER through MiniZinc), SOLVER (default chuffed), TL per round
+in s (default 3600), ENC (1 XOR, 2 sums, MiniZinc path only), MZN, DMIN, CHUFFED, SEED and SEEDE
+(words added before the first round, see seed_words). PIDs go to OUT.pid.
 """
 import os, sys, subprocess, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -32,6 +34,8 @@ MZN = os.environ.get("MZN", "/scratch/arthur/mzn/MiniZincIDE-2.10.1-x86_64-linux
 DMIN = os.environ.get("DMIN", "/scratch/arthur/codes-cp-work/bin/dmin")
 SOLVER = os.environ.get("SOLVER", "chuffed"); TL = int(os.environ.get("TL", "3600"))
 ENC = int(os.environ.get("ENC", "1"))
+FZN = os.environ.get("FZN", "1") == "1"                 # write FlatZinc directly and run fzn-chuffed
+CHUFFED = os.environ.get("CHUFFED", "/scratch/arthur/mzn/MiniZincIDE-2.10.1-x86_64-linux-gnu/bin/fzn-chuffed")
 nc = 10 - k
 bit = lambda r, j, s: 1 + 3 * (r * nc + j) + s          # index of bit s of M[r][j]
 EROWS = [(0, 1, 2 * u, 2 * u + 1) for u in range(1, 5)]
@@ -110,24 +114,123 @@ def write_dzn():
         f.write("TC = [" + ",".join("true" if c else "false" for c in TC) + "];\n")
         f.write(f"WC = {WC};\n")
 
+def write_fzn():
+    """the same problem as models/o7.mzn, written directly in FlatZinc: one parity variable per
+    distinct set of M bits, shared by every word and built as a chain of bool_xor whose prefixes
+    are shared too, and one int_lin_le per word on bool2int of these parities (coefficient -1 when
+    the term is the parity, +1 when it is its negation)."""
+    L = []; nv = [0]
+    def var(kind="bool", ann=""):
+        nv[0] += 1; L.append(f"var {kind}: v{nv[0]}{ann};"); return f"v{nv[0]}"
+    C = []
+    mbn = [f"mb[{i}]" for i in range(1, 3 * k * nc + 1)]
+    for i in ONE: C.append(f"bool_eq({mbn[i - 1]},true)")
+    for i in ZERO: C.append(f"bool_eq({mbn[i - 1]},false)")
+    for z in NZ: C.append(f"bool_clause([{','.join(mbn[i - 1] for i in z)}],[])")
+    if norm == "tops":
+        e = lambda r, j: [mbn[bit(r, j, s) - 1] for s in range(3)]
+        nz = [[var() for j in range(nc)] for r in range(k)]
+        top = [[var() for j in range(nc)] for r in range(k)]
+        g = [[var() for j in range(nc)] for r in range(k)]
+        for r in range(k):
+            for j in range(nc):
+                C.append(f"array_bool_or([{','.join(e(r, j))}],{nz[r][j]})")
+                above = [nz[r2][j] for r2 in range(r)]
+                C.append(f"bool_clause([{nz[r][j]}],[{top[r][j]}])")                 # top -> nz
+                for x in above: C.append(f"bool_clause([],[{top[r][j]},{x}])")        # top -> not nz above
+                C.append(f"bool_clause([{','.join(above + [top[r][j]])}],[{nz[r][j]}])")
+                C.append(f"bool_clause([{nz[r][j]}],[{g[r][j]}])")                   # g = nz and not top
+                C.append(f"bool_clause([],[{g[r][j]},{top[r][j]}])")
+                C.append(f"bool_clause([{g[r][j]},{top[r][j]}],[{nz[r][j]}])")
+                b0, b1, b2 = e(r, j)
+                for pos, neg in (([b0], []), ([], [b1]), ([], [b2])):              # is_one: 1,0,0
+                    C.append(f"bool_clause([{','.join(above + pos)}],[{','.join([nz[r][j]] + neg)}])")
+                    left = [g[r][j2] for j2 in range(j)]
+                    C.append(f"bool_clause([{','.join(left + pos)}],[{','.join([g[r][j]] + neg)}])")
+    par = {}                                                 # sorted tuple of bits -> variable
+    def parity(S):
+        S = tuple(sorted(S))
+        if len(S) == 1: return mbn[S[0] - 1]
+        if S in par: return par[S]
+        prev = parity(S[:-1]); v = var(); C.append(f"bool_xor({prev},{mbn[S[-1] - 1]},{v})")
+        par[S] = v; return v
+    ints = {}
+    def as_int(v):
+        if v not in ints:
+            ints[v] = var("0..1"); C.append(f"bool2int({v},{ints[v]})")
+        return ints[v]
+    for key, terms in words.items():
+        coef, xs, rhs = [], [], 16                            # Σ terms >= 16  as  -Σ ... <= ...
+        for c, S in terms:
+            if not S: rhs -= c; continue
+            x = as_int(parity(S))
+            if c: coef.append(1); xs.append(x); rhs -= 1     # term = 1 - x
+            else: coef.append(-1); xs.append(x)
+        C.append(f"int_lin_le([{','.join(map(str, coef))}],[{','.join(xs)}],{-rhs})")
+    with open(out + ".fzn", "w") as f:
+        f.write(f"array [1..{len(mbn)}] of var bool: mb :: output_array([1..{len(mbn)}]);\n")
+        f.write("\n".join(L) + "\n")
+        f.write("\n".join(f"constraint {c};" for c in C) + "\n")
+        f.write("solve :: bool_search(mb, input_order, indomain_max, complete) satisfy;\n")
+
+def seed_words():
+    """words added before the first round. SEED = K: every word with no E part and at most K nonzero
+    coefficients on the rows of C1 and C1⊥ (with K = 3 this says d(C1) >= 4 and d(C1⊥) >= 4, since
+    such a word has binary weight 4 per nonzero F8 coordinate). SEEDE = 1: for every union S of two
+    pairs of E, the E word on S plus every combination of the rows of C1 and of C1⊥ whose identity
+    coordinate lies in S (this covers the weight-12 words of notes/r4-order7.md)."""
+    import itertools
+    K1s = [rot(E1, s) for s in range(7)]; K2s = [rot(E2, s) for s in range(7)]
+    units = [("a", r) for r in range(k)] + [("b", j) for j in range(nc)]
+    def add(eu, chosen, vals):
+        a = [0] * k; b = [0] * nc
+        for (t, i), v in zip(chosen, vals):
+            if t == "a": a[i] = K1s[v]
+            else: b[i] = K2s[v]
+        key = (eu, tuple(a), tuple(b))
+        if key not in words: words[key] = word_terms(*key)
+    K = int(os.environ.get("SEED", "0"))
+    for size in range(1, K + 1):
+        for chosen in itertools.combinations(units, size):
+            for vals in itertools.product(range(7), repeat=size):
+                add(0, chosen, vals)
+    if os.environ.get("SEEDE", "0") == "1":
+        pairs = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 9)]
+        for p1, p2 in itertools.combinations(range(5), 2):
+            S = set(pairs[p1] + pairs[p2])
+            eu = 0                                          # E word on S: e1+e_{p1+1} + e1+e_{p2+1}
+            for q in (p1, p2):
+                if q: eu ^= 1 << (q - 1)
+            inside = [u for u in units if (u[1] if u[0] == "a" else k + u[1]) in S]
+            for size in range(0, len(inside) + 1):
+                for chosen in itertools.combinations(inside, size):
+                    for vals in itertools.product(range(7), repeat=size):
+                        add(eu, chosen, vals)
+
 log = open(out + ".log", "a")
 def say(s):
     print(s, flush=True); log.write(s + "\n"); log.flush()
 with open(out + ".pid", "w") as f: f.write(f"{os.getpid()}\n")
+t0 = time.time(); seed_words()
+if words: say(f"seed: {len(words)} words ({time.time() - t0:.1f} s)")
 rnd = 0
 while True:
     rnd += 1
-    write_dzn()
     t0 = time.time()
-    p = subprocess.Popen([MZN, "--solver", SOLVER, "--time-limit", str(TL * 1000), "-s", MODEL, out + ".dzn"],
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if FZN:
+        write_fzn(); tw = time.time() - t0
+        cmd = [CHUFFED, "-s", "-t", str(TL * 1000), out + ".fzn"]
+    else:
+        write_dzn(); tw = 0.0
+        cmd = [MZN, "--solver", SOLVER, "--time-limit", str(TL * 1000), "-s", MODEL, out + ".dzn"]
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     with open(out + ".pid", "a") as f: f.write(f"{p.pid}\n")
     res = p.communicate()[0]
     dt = time.time() - t0
-    stats = " ".join(re.findall(r"(?:nodes|failures)=\d+", res))
+    stats = " ".join(re.findall(r"(?:nodes|failures)=\d+", res)) + (f" (writing {tw:.1f} s)" if FZN else "")
     if "=====UNSATISFIABLE=====" in res:
         say(f"round {rnd}: UNSAT with {len(words)} words, {dt:.1f} s {stats}"); break
-    m = re.search(r"M = \[(.*?)\]", res, re.S)
+    m = re.search(r"mb = array1d\(1\.\.\d+, ?\[(.*?)\]\)", res, re.S) if FZN else re.search(r"M = \[(.*?)\]", res, re.S)
     if not m:
         say(f"round {rnd}: no solution ({dt:.1f} s) {stats}\n{res[-2000:]}"); break
     mb = [v.strip() == "true" for v in m.group(1).split(",")]
