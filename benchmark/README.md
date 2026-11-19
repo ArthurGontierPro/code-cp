@@ -112,3 +112,25 @@ Tout se fait sur le nœud, depuis `benchmark/` dans le dépôt sur `/cluster`, a
 
 État au 19/11 au soir : la première passe est faite (2 687 runs, Gurobi et `baguette-act` compris,
 aucune réponse fausse). Le résumé est dans `notes/etat.md`.
+
+## Seconde passe (19/11, nuit)
+
+Les 12 instances que deux solveurs au plus avaient résolues en 10 min, relancées avec tous leurs
+solveurs à 1 h : 232 runs, `$WORK/benchmark/phase1-pass2-jobs.tsv`, résultats dans
+`results/phase1-p2/`. Aucune réponse fausse.
+
+| instance | résolue en 1 h par (temps) |
+|---|---|
+| qr72_min (d = 12) | Gurobi 668 s, HiGHS 1 887 s, SCIP 2 099 s, UWrMaxSat 2 893 s |
+| qr80_w12_f0 (QR80 sans symétrie) | CryptoMiniSat seul, 1 110 s en XOR natifs, 1 343 s sur clauses |
+| qr80_min, qr104_min | personne. Gurobi, HiGHS et SCIP trouvent un mot de poids d (16, 20) sans prouver l'optimum |
+| qr104_w16_f0, qr104_w16_f3 | personne |
+| rand80s2_min, rand80s3_min | les MILP seuls (Gurobi 515 et 1 185 s, SCIP 934 et 729 s, HiGHS 1 265 s pour s2) |
+| rand80s2_w9, rand80s3_w9 (UNSAT) | CryptoMiniSat (33 et 35 s), puis Kissat, CaDiCaL, Gurobi, Gecode, CP-SAT, SCIP, HiGHS. Ni Chuffed, ni baguette, ni GCS, Huub ou Pumpkin |
+| lin_36_10_13 (P3) | CP-SAT sur le modèle linéaire 1 209 s, CryptoMiniSat 1 276 s |
+| lin_39_10_15 (P3) | Kissat 623 s, CaDiCaL 2 400 s |
+
+Sur les deux codes aléatoires UNSAT, Gecode, qui n'apprend rien, finit (1 608 à 3 032 s) là où
+Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche. C'est cohérent avec les nœuds par
+seconde mesurés sur QR48 (`dom/report.md`, section 4.7) : sur ces modèles, apprendre des clauses
+n'élague presque rien et coûte du temps par nœud.
