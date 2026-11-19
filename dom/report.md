@@ -1,7 +1,7 @@
 # Same code, same search, two ways to write a parity check: pseudo-Boolean learning against clause learning
 
-*codes-cp, interim version of 2026-11-19 (the first version, of the same morning, was reviewed and
-is superseded; section 8 lists what changed). Some cells are still running and are marked so.*
+*codes-cp, version of 2026-11-19, evening. It supersedes the interim version of the same day, which
+superseded a first version of the morning. Section 8 lists what changed.*
 
 ## Summary
 
@@ -23,7 +23,8 @@ constraint solvers follow the same fixed branching order.
    It reduces the search of the PB learners somewhat more in some cases (baguette 1,273 nodes
    against 2,099) and increases it in others (11,491 against 1,219 at weight ≤ 4).
 4. **In wall-clock time, Chuffed on the plain model remains as fast as anything here**, RoundingSat is
-   level with it or close, and baguette (an older binary) loses by its cost per node.
+   level with it or close, and baguette loses by its cost per node, with the old binary of
+   sections 4.1 to 4.4 and with the current one of section 4.7.
    Dedicated minimum-distance algorithms (Brouwer–Zimmermann, as implemented in Magma) settle
    QR48 faster still, but produce no certificate. Our interest is in proofs a checker can verify,
    and in what these instances reveal about solvers.
@@ -34,6 +35,11 @@ constraint solvers follow the same fixed branching order.
    counts as with 24), and it is the fastest solver in every series. So the advantage of PB learning
    over clause learning seen in points 1 and 2 holds against lazy clause generation under a fixed
    search, not against a modern CDCL solver.
+6. **baguette's current version (b403e28) visits the same trees 1.4 to 16 times faster**, and its
+   activity search shrinks the search on the sums by up to half (690 nodes against 1,273). Its cost per node grows
+   with the number of learned PB constraints, all kept (13 nodes per second after 23,000 of them).
+7. **On larger codes, Gaussian elimination is what scales.** CryptoMiniSat proves d(QR80) = 16 without
+   symmetry breaking in 1,064 s, the only solver to do so. QR104 resists every solver for an hour.
 
 ## 1. The question and what is certified
 
@@ -129,7 +135,7 @@ single run. Node counts are deterministic for the three CP solvers (fixed search
 are not. Timeouts: 1 hour, 2 hours for the two-coordinate series, 3,600 s of baguette's own time limit
 for the ablation. Chuffed, GCS and baguette count search-tree nodes. RoundingSat reports decisions
 and conflicts, which are not the same counter. The baguette binary predates ongoing work on its cost
-per node and its search, so its times are an upper bound on what it does now.
+per node and its search. Section 4.7 repeats its cells with the current version.
 
 ## 4. Results (QR48, weight ≤ 8, UNSAT)
 
@@ -150,16 +156,16 @@ Each cell: nodes (RoundingSat: decisions / conflicts), then time.
 |---|---|---|---|---|
 | Chuffed | 54,350 · 0.7 s | 54,350 · 0.9 s | 54,350 · 246 s | 54,332 · 451 s |
 | GCS | 108,699 · 1.9 s | 108,699 · 1.3 s | 108,699 · 1,178 s | 108,699 · 535 s |
-| baguette | running | **8,253 · 245 s** | running | **2,603 · 174 s** |
+| baguette | 108,699 · 1,710 s | **8,253 · 245 s** | no answer in 3,135 s | **2,603 · 174 s** |
 | RoundingSat | 96,057 / 50,906 · 13 s | **17,072 / 9,179 · 0.9 s** | 9,348 / 7,761 · 405 s | 6,353 / 2,946 · 38 s |
 
 ### 4.3 No symmetry breaking
 
 | | basis, XOR | basis, sum | orbit, XOR | orbit, sum |
 |---|---|---|---|---|
-| Chuffed | 559,649 · 7.8 s | 563,957 · 9.6 s | 559,623 · 1,734 s | running (earlier run with default search: no answer in 1 h) |
-| GCS | 1,127,913 · 17 s | 1,127,913 · 12 s | running | running |
-| baguette | running | running | no answer in 3,093 s | **15,945 nodes, about 30 min** |
+| Chuffed | 559,649 · 7.8 s | 563,957 · 9.6 s | 559,623 · 1,734 s | no answer in 1 h (370,936 nodes) |
+| GCS | 1,127,913 · 17 s | 1,127,913 · 12 s | no answer in 1 h | no answer in 1 h |
+| baguette | no answer in 1 h (137,150 nodes) | no answer in 1 h (29,820 nodes) | no answer in 3,093 s | **15,945 · 2,286 s** |
 | RoundingSat | 499,121 / 319,736 · 111 s | **172,385 / 119,591 · 24 s** | 45,710 / 41,149 · 744 s | 126,703 / 86,403 · 841 s |
 
 ### 4.4 The easier question, weight ≤ 4, no symmetry breaking
@@ -168,7 +174,7 @@ Each cell: nodes (RoundingSat: decisions / conflicts), then time.
 |---|---|---|---|---|
 | Chuffed | 8,066 · 0.3 s | 8,208 · 0.3 s | 8,065 · 26 s | 7,884 · 47 s |
 | GCS | 16,451 · 0.5 s | 16,451 · 0.3 s | 16,451 · 221 s | 16,451 · 52 s |
-| baguette | 16,451 · 32 s | **1,219 · 3.7 s** | running | 11,491 · 450 s |
+| baguette | 16,451 · 32 s | **1,219 · 3.7 s** | no answer in 2,911 s | 11,491 · 450 s |
 | RoundingSat | 9,662 / 4,839 · 0.8 s | **2,529 / 1,127 · 0.1 s** | 2,143 / 1,592 · 62 s | 4,509 / 2,125 · 36 s |
 
 ### 4.5 Ablation: baguette without PB conflict analysis
@@ -209,6 +215,98 @@ number of checks (its log says so), and the orbit gives exactly the conflict cou
 (2,661 and 6,042). One difference with the PB solvers is not controlled: they receive the weight
 bound as one linear inequality, the SAT solvers as a totalizer.
 
+### 4.7 baguette's current version (b403e28)
+
+The baguette cells again with commit b403e28 of 2026-11-19, which has its complexity passes (M11) on
+by default and new search strategies (M10) as options. Three settings, each run once with a 1 h limit,
+and every UNSAT proof checked by VeriPB 3.0.2.
+
+- `def` uses the default flags and the model's annotation, so it is the search shared with Chuffed and GCS.
+- `-f` alternates between the annotation and activity, with Luby restarts and phase saving.
+- `act` uses activity-based branching, Luby restarts, phase saving, trail reuse and tiered retention
+  of learned constraints (`--search activity --restarts luby --phase-saving --reuse-trail`,
+  `BAGUETTE_RETENTION=tiered`).
+
+The first row of each block repeats the old binary (2c97b16) from sections 4.1 to 4.4. Each cell
+gives nodes and time. A cell without an answer gives the nodes visited in the hour.
+
+| | basis, XOR | basis, sum | orbit, XOR | orbit, sum |
+|---|---|---|---|---|
+| **3 coordinates fixed** | | | | |
+| 2c97b16 | 29,779 · 102 s | 2,099 · 12 s | no answer in 2,907 s | 1,273 · 89 s |
+| b403e28 `def` | 29,779 · 21 s | 2,099 · 4.9 s | no answer (19,442) | 1,273 · 49 s |
+| b403e28 `-f` | 66,762 · 96 s | 3,914 · 16 s | no answer (26,604) | 1,434 · 69 s |
+| b403e28 `act` | 77,274 · 108 s | **1,454 · 2.2 s** | no answer (43,919) | **690 · 41 s** |
+| **2 coordinates fixed** | | | | |
+| 2c97b16 | 108,699 · 1,710 s | 8,253 · 245 s | no answer in 3,135 s | 2,603 · 174 s |
+| b403e28 `def` | 108,699 · 109 s | 8,253 · 107 s | no answer (19,603) | 2,603 · 102 s |
+| b403e28 `-f` | 240,848 · 1,149 s | 15,577 · 326 s | no answer (27,037) | 5,613 · 258 s |
+| b403e28 `act` | no answer (363,476) | **5,823 · 29 s** | no answer (42,639) | **1,451 · 84 s** |
+| **no symmetry breaking** | | | | |
+| 2c97b16 | no answer (137,150) | no answer (29,820) | no answer in 3,093 s | 15,945 · 2,286 s |
+| b403e28 `def` | no answer (1,079,872) | no answer (46,603) | no answer (19,359) | 15,945 · 1,210 s |
+| b403e28 `-f` | no answer (415,579) | no answer (48,282) | no answer (27,622) | 30,198 · 3,047 s |
+| b403e28 `act` | no answer (399,095) | no answer (67,355) | no answer (42,834) | **8,596 · 558 s** |
+| **weight ≤ 4** | | | | |
+| 2c97b16 | 16,451 · 32 s | 1,219 · 3.7 s | no answer in 2,911 s | 11,491 · 450 s |
+| b403e28 `def` | 16,451 · 9.2 s | 1,219 · 1.6 s | 16,451 · 3,378 s | 11,491 · 312 s |
+| b403e28 `-f` | 34,639 · 33 s | 1,621 · 2.3 s | no answer (26,087) | 18,739 · 648 s |
+| b403e28 `act` | 32,574 · 28 s | **741 · 0.6 s** | 36,263 · 3,376 s | **9,597 · 208 s** |
+
+Under the shared search, the new binary visits exactly the trees of the old one in every cell where
+both finish, so the gain is in the cost per node only. It is 1.4 to 16 times faster, the most on the
+XOR clauses (two coordinates, 1,710 s against 109 s). The cost per node is still far above GCS on the
+same tree. With two coordinates fixed and XOR clauses both visit 108,699 nodes, GCS in 1.9 s and
+baguette in 109 s.
+
+Activity-based search (`act`) shrinks the search on the sums in every cell, by 16 % to 46 % (690
+nodes against 1,273, 8,596 against 15,945), and is then baguette's best setting. On the XOR clauses it
+visits two to three times more nodes than the fixed search, or does not finish. `-f` is worse than `def` in every cell. The orbit with XOR
+clauses (572,696 clauses) stays out of reach, at 19,000 to 44,000 nodes per hour, and only the easy
+weight ≤ 4 question finishes.
+
+The counters of the sum runs show where the time goes. Every learned PB constraint becomes a
+propagator and is kept until the end. With three coordinates fixed, the 1,047 learned PB constraints
+are run 476 times per node in total. Without symmetry breaking, after 23,298 of them, they are run
+8,631 times per node, and only 11 of these runs per node change a domain. The run then manages 13
+nodes per second against 430 with three coordinates fixed. This is a measurement of one run. That
+forgetting learned constraints would fix it is our interpretation, and it is the LBD item already
+asked of baguette (ROADMAP R6).
+
+The proofs are large but all check. The largest are 24.8 GB (weight ≤ 4, orbit, XOR clauses, `def`,
+checked in 3,497 s with 103 GB of memory) and 10.9 GB (no symmetry breaking, orbit, sums, `-f`,
+checked in 8,251 s).
+
+### 4.8 Larger codes with SAT solvers
+
+Section 4.6 shows CryptoMiniSat with Gaussian elimination as the fastest solver on QR48. The same
+setup was run on the larger extended QR codes, with the generator rows as parity checks (half as many
+as the code length) and 0 or 3 fixed coordinates. The question is again that no nonzero word reaches
+the weight bound, which proves the known minimum distance (12 for QR72, 16 for QR80, 20 for QR104,
+the last one computed without proof). The limit is 1 h. "CMS, clauses" is CryptoMiniSat on the
+clause form, from which it recovers the XORs itself (its log shows one 220 × 260 Gauss matrix on QR80,
+the chain variables included). Each cell gives conflicts and time.
+
+| | CMS, native XOR, Gauss | CMS, native XOR, no Gauss | CMS, clauses | Kissat, clauses |
+|---|---|---|---|---|
+| QR72, weight ≤ 8, 3 fixed | 7,795 · 0.3 s | 25,727 · 0.6 s | 13,410 · 0.7 s | 16,588 · 0.6 s |
+| QR72, weight ≤ 8, none | 265,482 · 8.0 s | 2,246,008 · 73 s | 207,162 · 7.7 s | 1,072,411 · 45 s |
+| QR80, weight ≤ 12, 3 fixed | 448,325 · 13 s | 49,295,401 · 2,561 s | 502,616 · 21 s | 7,719,670 · 622 s |
+| QR80, weight ≤ 12, none | **19,922,877 · 1,064 s** | no answer | **21,795,054 · 1,639 s** | no answer |
+| QR104, weight ≤ 16, 3 fixed | no answer | no answer | no answer | no answer |
+| QR104, weight ≤ 16, none | no answer | no answer | no answer | no answer |
+
+On QR80 with three coordinates fixed, Gaussian elimination makes CryptoMiniSat 200 times faster
+(13 s against 2,561 s without it) and 48 times faster than Kissat. CryptoMiniSat is the only solver that proves QR80 without symmetry breaking. QR104
+resists all of them for an hour. In phase 1 of the benchmark (`benchmark/README.md`), with 10 minutes
+per run, no solver of any paradigm proved QR80 without symmetry breaking or QR104 at all.
+
+The same comparison on eight instances of the AAAI-26 benchmark (the generator matrix is the
+unknown, their CNF with symmetry breaking, 30 min) shows no such effect. Kissat and CryptoMiniSat
+with Gauss each solve 7 of the 8, not the same 7, and CryptoMiniSat without Gauss solves 6. None of
+them is consistently faster. There the parity checks
+are not fixed, so they do not form a linear system that Gauss can work on.
+
 ## 5. What the numbers say
 
 ### 5.1 Clause learning sees the same problem in every variant
@@ -234,7 +332,7 @@ the idea behind the PB parity proofs of Gocht and Nordström (2021). We do not c
 It is not known that cutting planes do Gaussian elimination efficiently in general, and no lower bound
 for clause learning on these particular formulas is shown here.
 
-### 5.3 What baguette learns (interim)
+### 5.3 What baguette learns
 
 On the orbit model with three coordinates fixed, baguette learns 588 PB constraints. A linear
 program tests each one (`scripts/learnedlp.py`):
@@ -244,8 +342,15 @@ program tests each one (`scripts/learnedlp.py`):
   first version of this report is of this kind: one half of one equation minus one half of another,
   the six shared coordinates cancelling.
 - 203 more are implied once the weight bounds and the fixed coordinates are added.
-- 300 are not implied by any of these. Whether they follow linearly from all 17,296 equations, or
-  needed rounding (division), is being computed.
+- None of the 300 others is implied by all 17,296 parity equations together with the weight bounds
+  and the fixed coordinates (one LP over every word). They are not linear consequences of the model,
+  so their derivation used rounding (division or saturation), which cutting planes have and clauses
+  do not. Nine of them mention no y_w at all, only coordinates.
+
+So about half of what baguette learns on this instance (300 of 588) is out of reach of linear
+reasoning over the reals. The counters of section 4.7 also show that clauses learned on the XOR form
+almost never propagate under the fixed search (0.00 domain changes per node, against 8 to 11 for the
+learned PB constraints on the sums).
 
 ### 5.4 Against SAT solvers
 
@@ -286,11 +391,11 @@ algorithms are much faster. What a solver with proof logging adds is a certifica
 
 ## 7. Limits
 
-One code, one machine shared with other jobs, single runs, timeouts of one or two hours, an old
-baguette binary. RoundingSat, Kissat and CryptoMiniSat use their own search, the CP solvers a common
-fixed one. The SAT solvers get the weight bound as a totalizer. Section 5.3 is interim. Natural next
-steps: the same design on QR72 and QR80, where the searches are much larger, and baguette's current
-version.
+One code for the 2×2 design, one machine shared with other jobs, single runs, timeouts of one or two
+hours. RoundingSat, Kissat and CryptoMiniSat use their own search, the CP solvers a common fixed one.
+The SAT solvers get the weight bound as a totalizer. Section 4.8 has only the SAT solvers on the
+larger codes. The 2×2 design on QR72 and QR80 is the natural next step, with baguette once it forgets
+learned constraints.
 
 ## 8. Changes from the first version
 
@@ -302,6 +407,10 @@ searches for different solvers. The 2×2 design, the common search, RoundingSat,
 node counts, the two-coordinate instance (where Chuffed finishes) and the classification of learned
 constraints answer these points.
 
+The evening version fills the cells that were still running, adds baguette b403e28 (section 4.7) and
+the larger codes in SAT (section 4.8), and completes the classification of learned constraints
+(section 5.3).
+
 ## 9. Reproducing
 
 All files are in the codes-cp repository. Solver paths are at the top of `bench/run1.sh` and
@@ -312,6 +421,8 @@ python3 scripts/symcode.py 47 8 3      # dom/sym_p47_w8.dzn: the 17,296 words, 3
 python3 scripts/symcode.py 47 8 2      # dom/sym_p47_w8_f2.dzn: 2 fixed coordinates
 python3 scripts/basisdzn.py dom/sym_p47_w8.dzn dom/sym_p47_w8_basis.dzn   # a basis of 24
 bash bench/x2.sh; bash bench/x2f2.sh; bash bench/x2rs.sh                 # results/runs/X2_*
+bash bench/x3.sh                                                         # results/runs/X3_*, section 4.7
+bash bench/satbig.sh                                                     # results/runs/SB_*, section 4.8
 python3 scripts/learnedlp.py dom/sym_p47_w8.fzn dom/sym_p47_w8.pbp       # section 5.3
 ```
 
