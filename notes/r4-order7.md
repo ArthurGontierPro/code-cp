@@ -62,10 +62,24 @@ met à 1 la première case non nulle de chaque colonne, puis, ligne par ligne, l
 nulle qui n'est pas en tête de sa colonne. Le Frobenius et les permutations de paires qui gardent
 l'ensemble d'information ne sont pas cassés.
 
+## Les mots légers d'un code k = 3
+
+Sur une des 7 200 matrices, D a 735 mots de poids < 16, de trois types, et tous utilisent E.
+- 35 mots de poids 8 : E sur 4 paires (8 cycles), et des composantes K1 et K2 non nulles sur ces
+  8 cycles, qui ramènent chaque cycle à un poids de 1.
+- 70 mots de poids 12 : E sur 2 paires et un mot de C1⊥ de poids 4 sur les mêmes cycles (10
+  réunions de paires fois 7 scalaires), le type décrit plus haut.
+- 630 mots de poids 12 : E sur 2 paires, des composantes K1 et K2 sur 8 cycles, de poids 1 sur les
+  4 cycles de E et 2 sur les 4 autres.
+
 ## En cours
 
-`scripts/o7cegar.py k4tops 4 tops` et `k5tops 5 tops` tournent dans `$WORK/o7` (PID dans
-`k4tops.pid`, `k5tops.pid`). Le résultat de chaque tour est dans `k4tops.log`, `k5tops.log`.
+`$WORK/o7/launch.sh` attend que la seconde passe du benchmark laisse au plus 90 runs, puis lance
+`scripts/o7cegar.py k4tops 4 tops` et `k5tops 5 tops`, chacun dans un scope systemd `o7-k4`,
+`o7-k5` avec `MemoryMax=32G`. Le résultat de chaque tour va dans `$WORK/o7/k4tops.log` et
+`k5tops.log`, les PID dans `k4tops.pid` et `k5tops.pid`. Un premier essai le 19/11 donnait, au
+premier tour, 3 913 mots légers pour k = 4 et 3 444 pour k = 5. Il a été arrêté au second tour parce
+qu'il dépassait les 92 runs.
 
 ## Ce qui n'est pas certifié
 

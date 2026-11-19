@@ -2,11 +2,14 @@
 
 À mettre à jour en fin de session. L'historique jour par jour est dans `STATUS.md` et `RESULTS.md`.
 
-## Au 19/11 au soir
+## Au 19/11, nuit
 
-Rien ne tourne sur le nœud pour codes-cp. Les runs P48 (énumération `equivcount` et baguette b1 avec
-l'ancien binaire) ont été arrêtés le 19/11. Ils n'apportaient rien de neuf et l'ancien binaire est 2 à 5
-fois plus lent que b403e28.
+Ce qui tourne sur le nœud pour codes-cp :
+- la seconde passe du benchmark (232 runs d'1 h, 92 à la fois), lancée vers 18 h. Le PID du
+  lanceur est dans `benchmark/results/phase1-p2/pid`, les `.res` vont dans
+  `benchmark/results/phase1-p2/`, et la liste des runs est `$WORK/benchmark/phase1-pass2-jobs.tsv` ;
+- `$WORK/o7/launch.sh` (PID dans `$WORK/o7/launch.pid`), qui lancera les boucles R4 k = 4 et 5
+  dès que le benchmark laissera au plus 90 runs (`notes/r4-order7.md`).
 
 ### Fait le 19/11
 
@@ -27,20 +30,35 @@ fois plus lent que b403e28.
 - Deux pistes ajoutées à la roadmap de baguette (M13-codes-leads) : une relaxation linéaire comme étape
   de presolve, la détection de symétries.
 
+### Fait le 19/11 au soir
+
+- `dom/report.md`, version du soir. Les cases qui tournaient sont remplies, baguette b403e28 est
+  ajouté dans ses trois réglages (4.7), les gros codes QR en SAT aussi (4.8), et la classification
+  des 588 lignes apprises est complète (5.3, 300 lignes demandent un arrondi).
+- Une correction dans ce rapport. Chuffed compte ses décisions, et GCS ses nœuds. Gecode donne les
+  deux compteurs sur le même modèle (108 699 nœuds, 54 350 échecs). Chuffed parcourt donc l'arbre
+  de GCS, et son apprentissage n'élague presque rien sous la recherche fixe. La version précédente
+  disait qu'il en élaguait la moitié.
+- Les nœuds par seconde sur le même arbre (base, XOR, mesurés un run après l'autre) : Gecode
+  190 000 à 224 000, Chuffed 180 000 à 211 000, GCS 55 000 à 62 000, baguette b403e28 960 à 1 650.
+  La preuve ne coûte rien de mesurable. Le profil de baguette n'a pas de point chaud (moteur 30 %,
+  hachage et comparaison de littéraux 15 % sans preuve, propagateur PB des deux bornes de poids
+  11 %, GC 10 %, clauses 4 %). Sur les sommes sans symétrie, ses 23 298 contraintes PB apprises,
+  toutes gardées, tournent 8 631 fois par nœud (13 nœuds par seconde).
+- R4, ordre 7 (`notes/r4-order7.md`). D0 = E est fixé (lemme 4.1 de Feulner et Nebe), et on travaille
+  sur le code D de longueur 70. Le cas k = 3 est exclu par énumération (7 200 M normalisées,
+  toutes d(D) = 8, la ligne k = 3 du tableau I) et par CP (UNSAT à la racine). Un mot de poids 12
+  (E sur deux paires plus un mot de poids 4 de C1⊥) fixe l'ensemble d'information pour k = 4 et 5.
+
 ### Reste à faire
 
-1. Finir `dom/report.md` avec :
-   - les résultats x3 (baguette b403e28, réglages `def`, `-f`, `act`, toutes les preuves vérifiées,
-     dans `results/runs/X3_*`) ;
-   - les gros codes en SAT (`results/runs/SB_*`) : QR80 sans symétrie résolu par CryptoMiniSat seul
-     (1 064 s avec XOR natifs, 1 639 s sur clauses), QR104 résolu par personne en 1 h ;
-   - la classification des 588 lignes apprises (`dom/learnedlp_p47.txt`) : 85 en A, 203 en B, 0 en C,
-     300 en D. Aucune n'est une conséquence linéaire de toutes les équations, la moitié a demandé un
-     arrondi.
-2. La seconde passe du benchmark à 1 h, sur les instances que personne n'a résolues ou qu'un seul
-   solveur a résolues.
-3. Mesurer les nœuds par seconde de baguette, Chuffed et Gecode sur quelques instances P1, pour savoir
-   quelle partie de la propagation coûte.
+1. R4 ordre 7, k = 4 et 5 : suivre les boucles paresseuses. Si elles convergent, refaire le dernier
+   tour avec baguette ou GCS pour une preuve VeriPB. Sinon, regarder combien de mots chaque tour
+   ajoute et aplatir directement en FlatZinc (l'aplatissement MiniZinc prend 140 s pour 5 000 mots).
+2. Lire la seconde passe du benchmark (`run/score.py results/phase1-p2 3600`, `run/best.py`) et
+   l'ajouter à `benchmark/README.md`.
+3. Signaler à baguette (WORKLOG, Cross-session requests) les nœuds par seconde et le profil
+   ci-dessus. Pas fait cette nuit, parce que c'est un fichier d'un autre dépôt.
 4. GaussMaxHS (MaxSAT avec XOR natifs), si une licence CPLEX est disponible.
 5. Si on le veut, relancer la certification P48 avec baguette b403e28 ou plus récent.
 
