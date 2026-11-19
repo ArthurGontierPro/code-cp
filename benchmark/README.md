@@ -131,6 +131,7 @@ solveurs à 1 h : 232 runs, `$WORK/benchmark/phase1-pass2-jobs.tsv`, résultats 
 | lin_39_10_15 (P3) | Kissat 623 s, CaDiCaL 2 400 s |
 
 Sur les deux codes aléatoires UNSAT, Gecode, qui n'apprend rien, finit (1 608 à 3 032 s) là où
-Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche. C'est cohérent avec les nœuds par
-seconde mesurés sur QR48 (`dom/report.md`, section 4.7) : sur ces modèles, apprendre des clauses
-n'élague presque rien et coûte du temps par nœud.
+Chuffed et baguette n'ont pas fini en 1 h avec la même annotation de recherche. Sur QR48, Chuffed
+parcourt l'arbre de Gecode à peu près à la même vitesse (`dom/report.md`, section 4.7). Que ses
+clauses apprises le ralentissent au fil d'un run long est une interprétation, que nous n'avons pas
+mesurée sur ces instances.
