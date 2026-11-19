@@ -94,14 +94,38 @@ Sur une des 7 200 matrices, D a 735 mots de poids < 16, de trois types, et tous 
 - 630 mots de poids 12 : E sur 2 paires, des composantes K1 et K2 sur 8 cycles, de poids 1 sur les
   4 cycles de E et 2 sur les 4 autres.
 
-## En cours
+## k = 4 et 5 : la boucle paresseuse ne converge pas vite (19/11, nuit)
 
-`$WORK/o7/launch.sh` attend que la seconde passe du benchmark laisse au plus 90 runs, puis lance
-`SEED=3 SEEDE=1 scripts/o7cegar.py k4tops 4 tops` et `k5tops 5 tops`, chacun dans un scope systemd `o7-k4`,
-`o7-k5` avec `MemoryMax=32G`. Le résultat de chaque tour va dans `$WORK/o7/k4tops.log` et
-`k5tops.log`, les PID dans `k4tops.pid` et `k5tops.pid`. Un premier essai le 19/11 donnait, au
-premier tour, 3 913 mots légers pour k = 4 et 3 444 pour k = 5. Il a été arrêté au second tour parce
-qu'il dépassait les 92 runs.
+Toutes les boucles partent de 84 395 mots ajoutés d'avance (`SEED=3 SEEDE=1`, normalisation TOPS)
+et tournent dans des scopes systemd à 32 Go, sous `$WORK/o7`.
+
+| boucle | réglage | après | tours | mots | dernier tour |
+|---|---|---|---|---|---|
+| k4tops | une solution par tour | 1 h 30 (arrêtée) | 28 | 100 026 | 287 s, 4 369 nœuds |
+| k5tops | une solution par tour | 1 h 30 (arrêtée) | 37 | 107 425 | 321 s, 3 805 nœuds |
+| k4frob | plus les images de Frobenius | 1 h | 23 | 122 629 | 358 s, 3 591 nœuds |
+| k5frob | plus les images de Frobenius | 1 h | 26 | 136 230 | 309 s, 2 236 nœuds |
+| k4m | Frobenius, 50 solutions par tour | 30 min | 3 | 274 564 | 456 s |
+| k5m | Frobenius, 50 solutions par tour | 30 min | 3 | 296 565 | 1 056 s |
+
+À chaque tour, d(D) = 12 (8 pour certaines des 50 solutions). Les mots légers sont tous de poids
+8 ou 12. Chaque tour ajoute 400 à 700 mots par solution, et le temps d'un tour croît avec le
+modèle. Les boucles `k4frob`, `k5frob`, `k4m` et `k5m` continuent la nuit.
+
+Pourquoi c'est lent, et c'est une estimation, pas une mesure : chaque tour exclut le voisinage d'une M, alors que le
+nombre de M normalisées à exclure est de l'ordre des 177 850 classes de C1 qui passent le filtre
+C̃1 chez Feulner et Nebe, multiplié par les copies qui restent après la normalisation (le groupe qui
+garde E et l'ensemble d'information, d'ordre 384 pour k = 4, et le Frobenius).
+
+Ce qui pourrait débloquer :
+- casser le groupe d'ordre 384 (permutations des paires dans l'ensemble d'information et hors de
+  lui, échanges dans les paires) après renormalisation, par un ordre lex sur M. On peut le
+  justifier dans la preuve par dominance, comme la piste 7 ;
+- ajouter d'avance tous les mots du type qui domine (E sur deux paires, plus un couple (a, b) de
+  C1 × C1⊥ sur huit cycles, de poids 1 sur les cycles de E et 2 ailleurs), après avoir compté
+  combien de vecteurs de coefficients cela fait ;
+- découper par le motif des zéros de M (k = 4 : M est 4 × 6), ce qui donne des sous-problèmes
+  indépendants à lancer en parallèle.
 
 ## Ce qui n'est pas certifié
 
