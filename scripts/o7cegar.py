@@ -23,7 +23,8 @@ in s (default 3600), ENC (1 XOR, 2 sums, MiniZinc path only), MZN, DMIN, CHUFFED
 (words added before the first round, see seed_words), XORCL (1: write each XOR as 4 clauses, which
 baguette needs), FROB (1: add with each light word its images by the Frobenius x -> x^2, which fixes
 E, the scalar 1 and so the TOPS normalization: they are light words of D(Frob M), another solution
-the next rounds would otherwise have to find). PIDs go to OUT.pid.
+the next rounds would otherwise have to find), NSOL (solutions per round, FlatZinc path: the light
+words of all of them are added). PIDs go to OUT.pid.
 """
 import os, sys, subprocess, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -40,6 +41,7 @@ ENC = int(os.environ.get("ENC", "1"))
 FZN = os.environ.get("FZN", "1") == "1"                 # write FlatZinc directly and run fzn-chuffed
 XORCL = os.environ.get("XORCL", "0") == "1"             # XOR as clauses, for solvers without bool_xor
 FROB = os.environ.get("FROB", "0") == "1"               # also add the Frobenius images of each light word
+NSOL = int(os.environ.get("NSOL", "1"))                 # solutions asked of fzn-chuffed per round
 CHUFFED = os.environ.get("CHUFFED", "/scratch/arthur/mzn/MiniZincIDE-2.10.1-x86_64-linux-gnu/bin/fzn-chuffed")
 nc = 10 - k
 bit = lambda r, j, s: 1 + 3 * (r * nc + j) + s          # index of bit s of M[r][j]
@@ -232,7 +234,7 @@ while True:
     t0 = time.time()
     if FZN:
         write_fzn(); tw = time.time() - t0
-        cmd = [CHUFFED, "-s", "-t", str(TL * 1000), out + ".fzn"]
+        cmd = [CHUFFED, "-s", "-t", str(TL * 1000)] + (["-n", str(NSOL)] if NSOL > 1 else []) + [out + ".fzn"]
     else:
         write_dzn(); tw = 0.0
         cmd = [MZN, "--solver", SOLVER, "--time-limit", str(TL * 1000), "-s", MODEL, out + ".dzn"]
@@ -243,37 +245,43 @@ while True:
     stats = " ".join(re.findall(r"(?:nodes|failures)=\d+", res)) + (f" (writing {tw:.1f} s)" if FZN else "")
     if "=====UNSATISFIABLE=====" in res:
         say(f"round {rnd}: UNSAT with {len(words)} words, {dt:.1f} s {stats}"); break
-    m = re.search(r"mb = array1d\(1\.\.\d+, ?\[(.*?)\]\)", res, re.S) if FZN else re.search(r"M = \[(.*?)\]", res, re.S)
-    if not m:
+    if FZN:
+        sols = re.findall(r"mb = array1d\(1\.\.\d+, ?\[(.*?)\]\)", res, re.S)
+    else:
+        sols = re.findall(r"M = \[(.*?)\]", res, re.S)
+    if not sols:
         say(f"round {rnd}: no solution ({dt:.1f} s) {stats}\n{res[-2000:]}"); break
-    mb = [v.strip() == "true" for v in m.group(1).split(",")]
-    M = [[entry(mb, r, j) for j in range(nc)] for r in range(k)]
-    # the 34 binary generators of D for this M: the words with a single unit as coefficients
-    gen = []
-    unit = lambda eu, a, b: evaluate(word_terms(eu, a, b), mb)
-    for u in range(4): gen.append(unit(1 << u, (0,) * k, (0,) * nc))
-    for r in range(k):
-        for s in range(3):
-            a = [0] * k; a[r] = rot(E1, s); gen.append(unit(0, tuple(a), (0,) * nc))
-    for j in range(nc):
-        for s in range(3):
-            b = [0] * nc; b[j] = rot(E2, s); gen.append(unit(0, (0,) * k, tuple(b)))
-    r = subprocess.run([DMIN, "16", "-w"], input=dmin_input([gen]), capture_output=True, text=True, check=True).stdout
-    light = {int(h, 16) << 64 | int(l, 16) for h, l in re.findall(r"word ([0-9a-f]+) ([0-9a-f]+)", r)}
-    minw = re.search(r"minw (\S+)", r).group(1)
-    if not light:
-        say(f"round {rnd}: FOUND M = {M} (minw {minw}), {dt:.1f} s"); break
-    new = 0
-    for w in light:
-        key = decompose(w)
-        terms = word_terms(*key)
-        assert evaluate(terms, mb) == w, "decomposition"
-        keys = [key]
-        if FROB:                                         # images by x -> x^2 and x -> x^4
-            keys += [(key[0], tuple(frob(v, t) for v in key[1]), tuple(frob(v, t) for v in key[2])) for t in (1, 2)]
-        for kk in keys:
-            if kk not in words:
-                words[kk] = terms if kk == key else word_terms(*kk); new += 1
-    say(f"round {rnd}: {dt:.1f} s {stats}, d(D) = {minw}, {len(light)} light words, {new} new, {len(words)} in all")
+    new = 0; nlight = 0; minws = []
+    for sol in sols:
+        mb = [v.strip() == "true" for v in sol.split(",")]
+        M = [[entry(mb, r, j) for j in range(nc)] for r in range(k)]
+        # the 34 binary generators of D for this M: the words with a single unit as coefficients
+        gen = []
+        unit = lambda eu, a, b: evaluate(word_terms(eu, a, b), mb)
+        for u in range(4): gen.append(unit(1 << u, (0,) * k, (0,) * nc))
+        for r in range(k):
+            for s in range(3):
+                a = [0] * k; a[r] = rot(E1, s); gen.append(unit(0, tuple(a), (0,) * nc))
+        for j in range(nc):
+            for s in range(3):
+                b = [0] * nc; b[j] = rot(E2, s); gen.append(unit(0, (0,) * k, tuple(b)))
+        r = subprocess.run([DMIN, "16", "-w"], input=dmin_input([gen]), capture_output=True, text=True, check=True).stdout
+        light = {int(h, 16) << 64 | int(l, 16) for h, l in re.findall(r"word ([0-9a-f]+) ([0-9a-f]+)", r)}
+        minws.append(re.search(r"minw (\S+)", r).group(1))
+        if not light:
+            say(f"round {rnd}: FOUND M = {M} (minw {minws[-1]}), {dt:.1f} s"); sys.exit(0)
+        nlight += len(light)
+        for w in light:
+            key = decompose(w)
+            terms = word_terms(*key)
+            assert evaluate(terms, mb) == w, "decomposition"
+            keys = [key]
+            if FROB:                                     # images by x -> x^2 and x -> x^4
+                keys += [(key[0], tuple(frob(v, t) for v in key[1]), tuple(frob(v, t) for v in key[2])) for t in (1, 2)]
+            for kk in keys:
+                if kk not in words:
+                    words[kk] = terms if kk == key else word_terms(*kk); new += 1
+    say(f"round {rnd}: {dt:.1f} s {stats}, {len(sols)} solutions, d(D) = {min(minws)}..{max(minws)}, "
+        f"{nlight} light words, {new} new, {len(words)} in all")
     if new == 0:
-        say("no new word: the model does not exclude this M, stop"); break
+        say("no new word: the model does not exclude these M, stop"); break
