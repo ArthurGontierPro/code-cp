@@ -108,6 +108,12 @@ et tournent dans des scopes systemd à 32 Go, sous `$WORK/o7`.
 | k4m | Frobenius, 50 solutions par tour | 30 min | 3 | 274 564 | 456 s |
 | k5m | Frobenius, 50 solutions par tour | 30 min | 3 | 296 565 | 1 056 s |
 
+Suite de la nuit : `k4m` s'est arrêtée au tour 5, qui a atteint la limite d'1 h sans solution
+(UNKNOWN, pas UNSAT). Avec 336 416 mots, le modèle a 3,1 millions de variables booléennes, et
+Chuffed ne fait plus que 2 à 3 nœuds par seconde. `k5m` en était au même point au tour 4 (6
+solutions en 1 h, 305 889 mots), et je l'ai arrêtée. Prendre 50 solutions par tour fait grossir le
+modèle trop vite. Les boucles `k4frob` et `k5frob` continuent (tours de 12 min vers 23 h).
+
 À chaque tour, d(D) = 12 (8 pour certaines des 50 solutions). Les mots légers sont tous de poids
 8 ou 12. Chaque tour ajoute 400 à 700 mots par solution, et le temps d'un tour croît avec le
 modèle. Les boucles `k4frob`, `k5frob`, `k4m` et `k5m` continuent la nuit.

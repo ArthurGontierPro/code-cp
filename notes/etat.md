@@ -4,8 +4,9 @@
 
 ## Au 19/11, nuit
 
-Ce qui tourne sur le nœud pour codes-cp, ce sont quatre boucles R4 d'ordre 7 (`notes/r4-order7.md`),
-chacune dans un scope systemd à 32 Go, sous `$WORK/o7` : `o7-k4frob`, `o7-k5frob`, `o7-k4m`, `o7-k5m`.
+Ce qui tourne sur le nœud pour codes-cp, ce sont deux boucles R4 d'ordre 7 (`notes/r4-order7.md`),
+chacune dans un scope systemd à 32 Go, sous `$WORK/o7` : `o7-k4frob` et `o7-k5frob` (`o7-k4m` et
+`o7-k5m` se sont arrêtées vers 23 h, voir la note).
 Le journal de chaque tour est dans `$WORK/o7/<nom>.log`, les PID dans `<nom>.pid`. On les arrête par
 `systemctl --user stop o7-<nom>.scope`. La seconde passe du benchmark est finie.
 
