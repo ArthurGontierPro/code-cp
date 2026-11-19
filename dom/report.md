@@ -12,9 +12,11 @@ how each parity check is written (as a chain of XORs, or as an integer equation 
 constraint solvers follow the same fixed branching order.
 
 1. **For the solvers that learn clauses or nothing, the model does not matter for the search.**
-   Chuffed (lazy clause generation) visits exactly the same number of nodes in all four variants:
-   14,890 with three coordinates fixed, 54,350 with two, about 560,000 with none. GCS, which does
-   not learn, visits exactly twice as many, also identical across variants.
+   GCS, which does not learn, visits the same tree in all four variants: 29,779 nodes with three
+   coordinates fixed, 108,699 with two, 1,127,913 with none. Chuffed (lazy clause generation)
+   explores that same tree, give or take 4 %. Its counter reports 14,890, 54,350 and about 560,000
+   because it counts decisions, which here equal the failures of the tree. Under this fixed search
+   its learned clauses prune almost nothing.
 2. **For the solvers that learn pseudo-Boolean constraints, writing parity as an integer equation
    changes the search.** With the same 24 parity checks, baguette goes from 29,779 nodes (XOR
    clauses) to 2,099 (sums). RoundingSat, with its own search, goes from 9,960 conflicts to 3,200,
@@ -133,13 +135,16 @@ have not checked.)
 Machine: one shared node (AMD EPYC, 192 cores, other jobs running, load 16 to 55). Each cell is a
 single run. Node counts are deterministic for the three CP solvers (fixed search), wall-clock times
 are not. Timeouts: 1 hour, 2 hours for the two-coordinate series, 3,600 s of baguette's own time limit
-for the ablation. Chuffed, GCS and baguette count search-tree nodes. RoundingSat reports decisions
-and conflicts, which are not the same counter. The baguette binary predates ongoing work on its cost
+for the ablation. GCS, Gecode and baguette count search-tree nodes. Chuffed counts decisions,
+which on these trees equal the failures, that is half the nodes plus one. (Gecode reports both
+counters on the same model, 108,699 nodes and 54,350 failures with two coordinates fixed, and
+Chuffed reports 54,350.) RoundingSat reports decisions and conflicts, which are not the same
+counter either. The baguette binary predates ongoing work on its cost
 per node and its search. Section 4.7 repeats its cells with the current version.
 
 ## 4. Results (QR48, weight ≤ 8, UNSAT)
 
-Each cell: nodes (RoundingSat: decisions / conflicts), then time.
+Each cell: nodes (Chuffed: decisions, RoundingSat: decisions / conflicts), then time.
 
 ### 4.1 Three coordinates fixed
 
@@ -163,7 +168,7 @@ Each cell: nodes (RoundingSat: decisions / conflicts), then time.
 
 | | basis, XOR | basis, sum | orbit, XOR | orbit, sum |
 |---|---|---|---|---|
-| Chuffed | 559,649 · 7.8 s | 563,957 · 9.6 s | 559,623 · 1,734 s | no answer in 1 h (370,936 nodes) |
+| Chuffed | 559,649 · 7.8 s | 563,957 · 9.6 s | 559,623 · 1,734 s | no answer in 1 h (370,936 decisions) |
 | GCS | 1,127,913 · 17 s | 1,127,913 · 12 s | no answer in 1 h | no answer in 1 h |
 | baguette | no answer in 1 h (137,150 nodes) | no answer in 1 h (29,820 nodes) | no answer in 3,093 s | **15,945 · 2,286 s** |
 | RoundingSat | 499,121 / 319,736 · 111 s | **172,385 / 119,591 · 24 s** | 45,710 / 41,149 · 744 s | 126,703 / 86,403 · 841 s |
@@ -255,9 +260,24 @@ gives nodes and time. A cell without an answer gives the nodes visited in the ho
 
 Under the shared search, the new binary visits exactly the trees of the old one in every cell where
 both finish, so the gain is in the cost per node only. It is 1.4 to 16 times faster, the most on the
-XOR clauses (two coordinates, 1,710 s against 109 s). The cost per node is still far above GCS on the
-same tree. With two coordinates fixed and XOR clauses both visit 108,699 nodes, GCS in 1.9 s and
-baguette in 109 s.
+XOR clauses (two coordinates, 1,710 s against 109 s). The cost per node is still far above the other CP
+solvers on the same tree. On the basis with XOR clauses, measured on 2026-11-19 one run after the
+other (solve time, without flattening):
+
+| nodes per second | 3 fixed (29,779 nodes) | 2 fixed (108,699) | weight ≤ 4 (16,451) |
+|---|---|---|---|
+| Gecode 6.4.0 | 215,000 | 224,000 | 189,000 |
+| Chuffed (same tree) | 200,000 | 211,000 | 181,000 |
+| GCS | 61,000 | 62,000 | 55,000 |
+| baguette b403e28, no proof | 1,190 | 960 | 1,650 |
+| baguette b403e28, with proof | 1,190 | 980 | 1,630 |
+
+Writing the proof costs nothing measurable. A profile of the two-coordinate run (perf, 40 s, no
+proof) has no hot spot. Counting the time spent in each function itself, 30 % of the samples are
+in the engine (store, domains, wakes, advisors, watch lists), 15 % in hashing and comparing literals
+although no proof is written, 11 % in the PB propagator of the two weight bounds 1 ≤ Σ x ≤ 8, 10 %
+in the garbage collector and allocation, 9 % in OCaml closure calls and only 4 % in clause
+propagation, which is the whole model here.
 
 Activity-based search (`act`) shrinks the search on the sums in every cell, by 16 % to 46 % (690
 nodes against 1,273, 8,596 against 15,945), and is then baguette's best setting. On the XOR clauses it
@@ -313,9 +333,12 @@ are not fixed, so they do not form a linear system that Gauss can work on.
 
 With a fixed branching order, a solver that does not learn visits a tree determined by when
 propagation detects failure. GCS's counts are identical in all four variants, so all four encodings
-detect failure at the same nodes. Chuffed's are also identical, and half of GCS's: its learned
-clauses prune the same half of the tree whatever the encoding. Neither the integer form nor the
-16,000 extra checks give a clause learner anything to work with. They only cost propagation: on the
+detect failure at the same nodes. Chuffed's counts are half of GCS's because Chuffed counts
+decisions. In the series with fixed coordinates they equal exactly the failures of GCS's tree
+(14,890 and 54,350), so Chuffed's learned clauses prune nothing there. Without symmetry breaking
+and at weight ≤ 4 they prune at most 4 % (559,649 decisions against 563,957 failures, 7,884
+against 8,226). Neither the integer form nor the 16,000 extra checks give a clause learner
+anything to work with. They only cost propagation: on the
 orbit, Chuffed's node costs 300 to 1,000 times more than on the basis.
 
 ### 5.2 PB learning uses the integer form
@@ -407,7 +430,9 @@ searches for different solvers. The 2×2 design, the common search, RoundingSat,
 node counts, the two-coordinate instance (where Chuffed finishes) and the classification of learned
 constraints answer these points.
 
-The evening version fills the cells that were still running, adds baguette b403e28 (section 4.7) and
+The evening version corrects the reading of Chuffed's counter. The interim version took Chuffed's
+counts for nodes and concluded that its learned clauses prune half of GCS's tree. They are
+decisions, and the tree is the same. The evening version also fills the cells that were still running, adds baguette b403e28 (section 4.7) and
 the larger codes in SAT (section 4.8), and completes the classification of learned constraints
 (section 5.3).
 
