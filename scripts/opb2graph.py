@@ -9,7 +9,9 @@ dominance rule of VeriPB can use). notes/dejavu-plan.md.
   negated literal), and is one vertex whose colour is its kind (>= or =), its degree and the multiset
   of its coefficients. When all its coefficients are equal it is joined to its literals directly;
   otherwise it is joined to one vertex per distinct coefficient (coloured by that value), each joined
-  to the literals that carry it. An "=" constraint is kept as such (not split in two).
+  to the literals that carry it. An "=" constraint is kept as such (not split in two). A constraint
+  equal to an earlier one after normalization is dropped: its twin vertex would only add swaps of
+  duplicate constraints, which inflate dejavu's group order (seen on aut.mzn).
 Also writes OUT.map: one line per literal vertex, "vertex literal" (vertex numbers as in the DIMACS
 file, 1-based), so that the generators of dejavu (0-based, `--gens-file`) can be read back.
 """
@@ -28,7 +30,7 @@ colours = {}
 def colour(key):
     if key not in colours: colours[key] = 10 + len(colours)
     return colours[key]
-ncons = 0
+ncons = 0; seen = set(); twins = 0
 with op(inp, "rt") as f:
     for line in f:
         line = line.strip()
@@ -47,6 +49,10 @@ with op(inp, "rt") as f:
         byc = collections.defaultdict(list)
         for l, c in terms.items(): byc[c].append(l)
         key = ("cons", rel, d, tuple(sorted((c, len(ls)) for c, ls in byc.items())))
+        sig = (key, frozenset((c, frozenset(ls)) for c, ls in byc.items()))
+        if sig in seen:                                  # the same constraint twice: a twin vertex
+            twins += 1; continue                         # would only add trivial swaps
+        seen.add(sig)
         cv = vert(colour(key)); ncons += 1
         if len(byc) == 1:
             for l in next(iter(byc.values())): E.append((cv, lit(l)))
@@ -61,4 +67,4 @@ with open(outp, "w") as f:
 with open(outp + ".map", "w") as f:
     for x, (a, b) in lit_v.items():
         f.write(f"{a} {x}\n{b} ~{x}\n")
-print(f"{inp}: {len(lit_v)} variables, {ncons} constraints, {len(col)} vertices, {len(E)} edges, {len(colours)} colours")
+print(f"{inp}: {len(lit_v)} variables, {ncons} constraints ({twins} duplicates dropped), {len(col)} vertices, {len(E)} edges, {len(colours)} colours")
