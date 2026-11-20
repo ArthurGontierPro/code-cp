@@ -267,6 +267,7 @@ def write_fzn():
         if v not in ints:
             ints[v] = var("0..1"); C.append(f"bool2int({v},{ints[v]})")
         return ints[v]
+    rows = set(); twins = 0
     for key, terms in words.items():
         coef, xs, rhs = [], [], 16                            # Σ terms >= 16  as  -Σ ... <= ...
         for c, S in terms:
@@ -274,7 +275,12 @@ def write_fzn():
             x = as_int(parity(S))
             if c: coef.append(1); xs.append(x); rhs -= 1     # term = 1 - x
             else: coef.append(-1); xs.append(x)
+        row = (tuple(sorted(zip(xs, coef))), rhs)
+        if row in rows:                                      # the same inequality as another word: a shift
+            twins += 1; continue                             # sigma^s of it (dejavu experiment, notes)
+        rows.add(row)
         C.append(f"int_lin_le([{','.join(map(str, coef))}],[{','.join(xs)}],{-rhs})")
+    L.append(f"% {len(words)} words, {twins} written once only (same inequality as another word)")
     with open(out + ".fzn", "w") as f:
         f.write(f"array [1..{len(mbn)}] of var bool: mb :: output_array([1..{len(mbn)}]);\n")
         f.write("\n".join(L) + "\n")

@@ -143,3 +143,29 @@ Ce qui pourrait débloquer :
   elles sont trouvées (assert dans `o7cegar.py`).
 - La normalisation TOPS et le choix de l'ensemble d'information sont justifiés dans ce fichier, pas
   dans la preuve (il faudrait des pas de dominance, comme pour la piste 7).
+
+## dejavu : le groupe du modèle, calculé (20/11)
+
+`scripts/o7graph.py K OUT.dimacs [ZEROFILE]` écrit le modèle sous forme de graphe coloré pour dejavu
+(compilé depuis les sources de satsuma, `$WORK/dejavu-build/dejavu`, `--grp-sz`). Pour que dejavu
+voie les symétries, le graphe doit être écrit d'une certaine façon (en-tête du script) :
+- sans normalisation, puisqu'elle casse justement les symétries qu'on cherche ;
+- chaque case de M en one-hot (8 indicateurs reliés à un sommet « exactement un »). Multiplier une
+  case par ζ permute alors ses indicateurs, ce qu'aucun codage sur 3 bits ne montre ;
+- chaque bit d'un mot comme un seul sommet de parité relié à ses indicateurs, sans chaîne de
+  Tseitin, dont l'ordre casserait la symétrie ;
+- un ensemble de contraintes clos sous le groupe, c'est-à-dire les seuls mots ajoutés d'avance
+  (`SEED=3 SEEDE=1`), pas ceux des tours ;
+- aucun sommet interchangeable qui ne vienne pas du problème. Un premier essai donnait
+  4,4·10⁴⁹⁷⁰¹ symétries à cause des sommets auxiliaires de multiplicité et des mots jumeaux.
+
+Pour k = 4 (103 231 sommets, 1,9 million d'arêtes, 2,4 s), dejavu trouve 4,6487·10¹⁰ symétries,
+c'est-à-dire exactement 384 × 7⁹ × 3. Ce sont les permutations de cycles, les changements d'échelle
+et le Frobenius. Il n'y a pas de symétrie cachée. Avec un motif de zéros colorié à part
+(`k4z4_025`), le stabilisateur vaut 4 × 7⁹ × 3, ce qui confirme l'orbite de 96 calculée par
+`o7zeros.py`.
+
+Le même calcul a montré que 72 366 des 84 395 mots ajoutés d'avance sont des jumeaux. Un mot et ses
+7 décalés par σ ont le même poids pour toute M, donc ils donnent la même inégalité. `write_fzn`
+n'écrit plus qu'une fois chaque inégalité. Sur k = 3, la FlatZinc passe de 48 à 13 Mo et le tour de
+11 à 6,2 s, avec le même UNSAT.
