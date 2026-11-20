@@ -72,8 +72,9 @@ Le journal de chaque tour est dans `$WORK/o7/<nom>.log`, les PID dans `<nom>.pid
    découper par le motif des zéros de M).
 2. La normalisation TOPS et le choix de l'ensemble d'information ne sont pas dans la preuve de k = 3.
    Les justifier par dominance, comme la piste 7, si le résultat doit être certifié de bout en bout.
-3. Signaler à baguette (WORKLOG, Cross-session requests) les nœuds par seconde et le profil
-   ci-dessus. Pas fait cette nuit, parce que c'est un fichier d'un autre dépôt.
+3. Fait le 20/11 : les mesures et cinq pistes sont dans le WORKLOG de baguette (section « codes-cp
+   measurements with b403e28, and leads, 2026-11-20 », commit `45e21a6` dans `/cluster/arthur/baguette`,
+   pas poussé).
 4. GaussMaxHS (MaxSAT avec XOR natifs), si une licence CPLEX est disponible.
 5. Si on le veut, relancer la certification P48 avec baguette b403e28 ou plus récent.
 
