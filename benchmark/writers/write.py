@@ -11,6 +11,8 @@ I = json.load(open(sys.argv[1])); pre = sys.argv[2]; fmts = sys.argv[3:]
 n, H, w = I["n"], I["checks"], I["wmax"]
 rows = [[i + 1 for i in range(n) if h[i]] for h in H]
 fix = [(a + 1, b + 1) for t, a in enumerate(I["fixed"]) for b in range(t + 1, n) if b not in I["fixed"][:t + 1]]
+if I.get("clauses"):                     # explicit symmetry-breaking clauses x_a ∨ ¬x_b (0-based pairs), e.g.
+    fix += [(a + 1, b + 1) for a, b in I["clauses"]]     # the dejavu stabilizer chain (gen/phase1dv.py)
 X = list(range(1, n + 1))
 
 
