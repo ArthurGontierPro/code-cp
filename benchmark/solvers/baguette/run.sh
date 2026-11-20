@@ -35,8 +35,8 @@ t=$(echo "$(date +%s.%N) - $t0" | bc)
 val=$(sed -nE 's/^_objective = (-?[0-9]+);.*/\1/p' "$LOG" | tail -1)
 if   [ $frc -eq 124 ]; then st=UNKNOWN
 elif [ $frc -ne 0 ]; then st=ERROR
-elif grep -qx '=====ERROR=====' "$LOG"; then st=ERROR
-elif grep -qx '=====UNSATISFIABLE=====' "$LOG"; then st=UNSAT
+elif grep -q '=====ERROR=====' "$LOG"; then st=ERROR
+elif grep -q '=====UNSATISFIABLE=====' "$LOG"; then st=UNSAT
 elif grep -qx '==========' "$LOG"; then st=OPTIMUM
 elif grep -qx -- '----------' "$LOG"; then st=SAT
 elif [ "$rc" -eq 0 ] || [ "$rc" -eq 124 ] || [ "$rc" -eq 137 ] || grep -qx '=====UNKNOWN=====' "$LOG"; then st=UNKNOWN
