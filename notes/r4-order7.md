@@ -169,3 +169,79 @@ Le même calcul a montré que 72 366 des 84 395 mots ajoutés d'avance sont des 
 7 décalés par σ ont le même poids pour toute M, donc ils donnent la même inégalité. `write_fzn`
 n'écrit plus qu'une fois chaque inégalité. Sur k = 3, la FlatZinc passe de 48 à 13 Mo et le tour de
 11 à 6,2 s, avec le même UNSAT.
+
+## Piste 2 : les formes des mots légers
+
+Fait avec `scripts/o7words.py`, sous `$WORK/o7/words/`. Les M viennent de deux boucles à 200
+solutions par tour (`k4w` et `k5w`, `NSOL=200 TL=600`, arrêtées après le tour 2) et des boucles de
+référence `k4base` et `k5base` décrites plus bas. Pour chaque M, `o7words.py` liste les mots de poids
+< 16 de D par `dmin` et les décompose, comme la boucle.
+
+Je range un vecteur de coefficients dans la classe (p, i, o) quand le mot a E sur p paires, i
+coefficients non nuls sur les cycles de ces paires et o sur les autres cycles. La classe ne dépend
+pas de M. Les tailles sont comptées à décalage par x près, parce qu'un mot et ses 7 décalages donnent
+la même inégalité. La colonne « M » donne la part des M qui ont au moins un mot léger dans la classe.
+C'est elle qui compte pour une famille ajoutée d'avance, parce qu'une M est exclue dès qu'un seul de
+ses mots légers est dans la famille.
+
+| classe (p, i, o) | taille | k = 4, tour 1 (mots, M) | k = 4, tour 2 | k = 5, tour 1 | k = 5, tour 2 |
+|---|---|---|---|---|---|
+| (2, 4, 3) | 23 529 800 | 30 %, 100 % | 28 %, 100 % | 19 %, 100 % | 25 %, 100 % |
+| (2, 4, 4) | 123 531 450 | 22 %, 100 % | 25 %, 100 % | 19 %, 99,5 % | 28 %, 100 % |
+| (4, 8, 1) | 57 648 010 | 12 %, 100 % | 13 %, 100 % | 5 %, 94,5 % | 11 %, 100 % |
+| (2, 4, 2) | 2 521 050 | 6 %, 99,5 % | 8 %, 99,5 % | 8 %, 100 % | 8 %, 100 % |
+| (0, 0, 6) | 3 529 470 | 4 %, 97 % | 4 %, 98 % | 21 %, 100 % | 5 %, 99 % |
+| (0, 0, 5) | 605 052 | 1,7 %, 80 % | 0,8 %, 45 % | 3 %, 99,5 % | 0,9 %, 46 % |
+| (0, 0, 4) | 72 030 | 1,9 %, 55 % | 0,05 %, 4 % | 12 %, 100 % | 0,05 %, 4 % |
+| (2, 4, 1) | 144 060 | 0,2 %, 16 % | 0,2 %, 16 % | 0,7 %, 97 % | 0,6 %, 41 % |
+
+Les échantillons ont 200 M au tour 1 et 183 au tour 2 pour k = 4, 200 et 70 pour k = 5, avec 550 à
+1 170 mots légers par M. Tous les mots sont de poids 12 ou 8, et le poids 8 fait 2,2 % des mots du
+tour 1 pour k = 5 et moins de 0,1 % ailleurs. Le détail par forme de cycle (partie e, K1, K2 et poids
+de chaque bloc) est dans `$WORK/o7/words/shapes4.txt` et `shapes5.txt`.
+
+Ce qui en sort.
+- Le type qui domine est celui de k = 3. Le mot a E sur deux paires S, un coefficient non nul sur
+  chacun des 4 cycles de S (blocs de poids 1, parfois 3) et 2 à 4 coefficients hors de S (blocs de
+  poids 2 ou 4). Les classes (2, 4, 3) et (2, 4, 4) font la moitié des mots, mais elles ont 2·10^7 et
+  10^8 vecteurs. La famille « E sur S, coefficients sur S et deux autres paires » de la section
+  précédente en a environ 7·10^7. Aucune n'est à portée.
+- La plus petite classe qui touche toutes les M est (2, 4, 2), avec 2 521 050 vecteurs. Elle touche
+  413 des 415 M de k = 4 et les 311 M de k = 5, y compris les 23 et 32 M des tours 10 à 32 et 10 à 41
+  de `k4base` et `k5base`. Elle dépasse le budget de 5 fois. `o7cegar.py` garde en Python les termes
+  de chaque mot (12,8 Go pour les 340 000 mots de `k4seed`), ce qui ferait près de 100 Go, donc je ne
+  l'ai pas lancée.
+- La classe (0, 0, 4), sans E et avec 4 coefficients, n'a que 72 030 vecteurs et touche toutes les M
+  du tour 1 pour k = 5. Mais les mots de ce type trouvés au tour 1 suffisent presque, et seulement 4 %
+  des M du tour 2 (4 des 23 M et 4 des 32 M des tours ≥ 10) en ont encore.
+- Je n'ai pas de M des tours tardifs des anciennes boucles. `fzn-chuffed -n 100` sur la FlatZinc du
+  tour 57 de `k4frob` et du tour 61 de `k5frob` n'a trouvé aucune solution en 1 h, et je l'ai arrêté.
+
+### Mesure
+
+Les boucles de référence sont relancées avec l'écrivain actuel, qui n'écrit qu'une inégalité par
+orbite de décalage (`k4base` et `k5base`, `SEED=3 SEEDE=1 FROB=1`, une solution par tour). Elles
+trouvent les mêmes M que `k4frob` et `k5frob`, avec les mêmes nœuds et les mêmes nombres de mots
+légers, et chaque tour va 1,7 fois plus vite pour cette seule raison (tour 30 de k = 4 atteint en
+3 862 s au lieu de 6 615, tour 41 de k = 5 en 6 357 s au lieu de 11 176, sur une machine plus
+chargée). Les boucles avec famille ajoutent `SEEDFILE`.
+- `k5seed` ajoute la classe (0, 0, 4) (72 030 vecteurs, 156 425 mots au départ au lieu de 84 395).
+- `k4seed` ajoute la classe (2, 4, 2) restreinte à S = cycles 0 à 3 (252 105 vecteurs, 336 500 mots
+  au départ). Elle touche 54 % des M du tour 1, 46 % de celles du tour 2 et 10 des 23 M des tours ≥ 10
+  de `k4base`.
+
+| boucle | durée | tours | d(D) | tour 10 (s, cumul) | tour 15 | dernier tour |
+|---|---|---|---|---|---|---|
+| k4base | 1 h 18 | 32 | 8 au tour 1, puis 12 | 50, 230 | 108, 656 | 357 s, 5 726 nœuds |
+| k4seed | 1 h 18 | 15 | 8 au tour 1, puis 12 | 389, 2 019 | 561, 4 303 | 561 s, 2 013 nœuds |
+| k5base | 1 h 51 | 41 | 8 au tour 1, puis 12 | 38, 234 | 79, 528 | 455 s, 4 982 nœuds |
+| k5seed | 1 h 51 | 41 | 8 aux tours 1, 7 et 19, sinon 12 | 68, 442 | 83, 830 | 398 s, 2 624 nœuds |
+
+Aucune boucle n'atteint UNSAT et d(D) ne passe jamais au-dessus de 12. Pour k = 5, la famille
+(0, 0, 4) divise par deux environ les nœuds d'un tour à partir du tour 10 (2 624 contre 4 982 au tour
+41), mais chaque nœud coûte plus cher, et les deux boucles arrivent au tour 41 au même moment (6 148 s
+contre 6 357). Pour k = 4, la famille (2, 4, 2) sur S = {0, 1, 2, 3} laisse les nœuds au même niveau
+(2 013 contre 2 172 au tour 15) et rend chaque tour 5 à 8 fois plus lent, parce que le modèle a
+268 000 inégalités au lieu de 19 500. Ajouter d'avance une famille de mots définie sans M ne débloque
+donc pas la boucle. La seule classe qui touche toutes les M est trop grosse pour être écrite mot par
+mot, et les petites classes sont soit apprises dès le tour 1, soit trop rares.
