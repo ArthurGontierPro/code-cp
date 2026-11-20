@@ -239,6 +239,13 @@ transposition de x_ci et x_b) doit être refusé.
 | Golay, poids ≤ 8 (SAT), 3 ou 5 niveaux | M24 | | 66 ou 105 | 24 → 24 | vérifiée | refusés |
 | QR32, poids ≤ 4 (UNSAT) | 14 880, PSL(2, 31) | 32, 31, 15 | 75 | 217 → 21 | vérifiée, 0,17 s | refusés |
 | QR48, poids ≤ 4 (UNSAT) | 51 888, PSL(2, 47) | 48, 47, 23 | 115 | 11 491 → 45, 347 s → 2,3 s | vérifiée, 14,9 s | refusés |
+| QR48, poids ≤ 8 (UNSAT) | 51 888, PSL(2, 47) | 48, 47, 23 | 115 | 15 945 → 1 273, 1 220 s → 48 s | vérifiée, 297 s | refusés |
+
+Sur QR48 avec poids ≤ 8, la chaîne automatique donne exactement le nombre de nœuds de la chaîne de
+`dom/` écrite à la main (1 273 avec b403e28, 138 clauses par 3-homogénéité), avec 23 clauses de
+moins. Le troisième niveau, plus faible sur le papier (une orbite de 23), ne coûte rien sous cette
+recherche. Coût de bout en bout sur QR48 avec poids ≤ 4 : dejavu sur trois niveaux 43 s (3,8 Go),
+baguette 2,3 s, VeriPB 14,9 s, contre 347 s et 982 s de vérification sans brisure.
 
 Remarques.
 - Sur Hamming, dejavu trouve le groupe complet du code, AGL(3, 2), plus grand que le PSL(2, 7) que
