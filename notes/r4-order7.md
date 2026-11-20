@@ -245,3 +245,115 @@ contre 6 357). Pour k = 4, la famille (2, 4, 2) sur S = {0, 1, 2, 3} laisse les 
 268 000 inégalités au lieu de 19 500. Ajouter d'avance une famille de mots définie sans M ne débloque
 donc pas la boucle. La seule classe qui touche toutes les M est trop grosse pour être écrite mot par
 mot, et les petites classes sont soit apprises dès le tour 1, soit trop rares.
+
+## Piste 3 : découper par le motif des zéros de M
+
+Fait le 20/11 (10 h à 14 h 30). Script `scripts/o7zeros.py` (énumération, FIXFILE, bilan des logs),
+runs dans `$WORK/o7/zeros/`.
+
+### Les conditions sur le support
+
+Z est la matrice k × (10 − k) des cases non nulles de M. Un support est écarté s'il viole une des
+conditions suivantes, qui valent pour tout vrai code.
+- Lignes. Chaque ligne de [I | M] est un mot de C1, et un mot de C1 de poids w donne un mot de D de
+  poids 4w. Comme d(C1) ≥ 4, chaque ligne de M a au moins 3 cases non nulles.
+- Colonnes. C1⊥ est engendré par [conj(M)^T | I], donc chaque colonne de M a au moins 3 cases non
+  nulles, par le même argument.
+- Réunions de deux paires. Pour chacune des 10 réunions S de deux paires de E, les colonnes de
+  [I | M] sur S sont de rang 4 et celles du complémentaire de rang k (section « La condition
+  générale »). Le rang est majoré par le rang structurel, c'est-à-dire le couplage maximum du graphe
+  biparti des cases non nulles. Le script le teste par la condition de Hall, et un support dont le
+  rang structurel est trop petit est écarté.
+
+Ce sont les seules conditions utilisées. J'ai regardé deux autres pistes. La condition « 3 colonnes
+quelconques indépendantes » (d(C1⊥) ≥ 4) est déjà impliquée par les poids des colonnes, et les mots
+de poids 8 (E sur quatre paires) dépendent des valeurs de M et pas seulement du support.
+
+Trois contrôles, faits dans le scratchpad et non gardés.
+- Sur 200 000 supports tirés au hasard par k, aucun support écarté n'a de remplissage aléatoire
+  dans F8* qui vérifie les vraies conditions de rang (20 essais chacun). Le filtre ne retire donc
+  rien à tort sur cet échantillon.
+- Chaque représentant d'orbite a un remplissage qui vérifie les vraies conditions (30 essais au
+  plus), donc les comptes ci-dessous sont exacts pour ces conditions.
+- Les 200 solutions de `$WORK/o7/words/k4w.sols` passent toutes le filtre (`o7zeros.py check`). 114
+  ont le support plein, 83 un seul zéro (k4z1_055) et 3 deux zéros (k4z2_050).
+
+### Le groupe et les orbites
+
+G est formé des permutations des 10 cycles qui gardent les paires de E et l'ensemble d'information
+0..k−1, obtenues en filtrant les 5! · 2^5 permutations qui gardent les paires. Ses ordres sont 384
+pour k = 4 et 64 pour k = 5, comme prévu. dejavu donne aussi un stabilisateur d'ordre 4 pour
+k4z4_025, dont l'orbite a 96 éléments. Pour k = 5 il y a en plus τ, qui renverse chaque cycle (K1 ↔
+K2) et envoie le cycle c sur 9 − c. τ garde E et envoie D(M) sur D(M') avec C1' l'image de C1⊥, et
+Z(M')[r][j] = Z(M)[4 − j][4 − r]. Je l'ai vérifié sur 300 M aléatoires (l'image de D(M) est engendrée
+par `o7.gens(M')` et les supports se correspondent). On ne lance donc qu'une orbite de G par paire
+{O, τ(O)}.
+
+| k | supports (lignes ≥ 3) | après les conditions | orbites de G | orbites de ⟨G, τ⟩ |
+|---|---|---|---|---|
+| 4 | 3 111 696 | 9 261 | 57 | |
+| 5 | 1 048 576 | 248 826 | 4 615 | 2 465 |
+
+Orbites de G par nombre de zéros (k = 4 au plus 6 zéros, k = 5 au plus 10).
+
+| zéros | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| k = 4 | 1 | 1 | 5 | 8 | 17 | 13 | 12 | | | | |
+| k = 5 | 1 | 4 | 20 | 76 | 261 | 633 | 1 133 | 1 302 | 887 | 273 | 25 |
+| k = 5, ⟨G, τ⟩ | 1 | 3 | 12 | 43 | 142 | 336 | 595 | 685 | 475 | 155 | 18 |
+
+Le support plein est une seule orbite pour chaque k. Les tailles d'orbite sont dans
+`$WORK/o7/zeros/k4.orbits` et `k5.orbits` (de 12 à 384 pour k = 4, de 1 à 64 pour k = 5).
+
+### Les runs
+
+Chaque orbite est lancée par `SEED=3 SEEDE=1 FROB=1 FIXFILE=<orbite>.fix TL=3600 o7cegar.py <orbite> k
+tops`, où le FIXFILE force chaque case à zéro ou non nulle. Il y a au plus 40 scopes à la fois.
+o7cegar.py est figé, au commit 8502341 pour k = 4 et au commit 93777d2 pour k = 5. Le second
+n'écrit qu'une fois chaque inégalité, donc les temps de tour de k = 4 et de k = 5 ne se comparent pas.
+
+Pour k = 4, les 57 orbites ont tourné, avec 2 h par orbite à zéros et sans limite pour le support
+plein.
+- 2 orbites UNSAT au tour 2, k4z6_000 (orbite de 16, 95 s) et k4z6_004 (orbite de 32, 41 s). Elles
+  couvrent 48 des 9 261 supports.
+- Les 54 autres orbites à zéros ont atteint les 2 h entre le tour 25 et le tour 47 (médiane 41), avec
+  d(D) = 12 et 1 400 à 1 900 mots nouveaux à chaque tour, comme le support plein.
+- Le support plein (k4z0_056) en était au tour 39 après 4 h et je l'ai arrêté (tour 39 en 1 071 s).
+- Au tour 30, un tour prend 104 à 863 s sur les supports à zéros (médiane 229 s), contre 668 s pour
+  le support plein. Fixer les zéros rend donc chaque tour environ 3 fois plus rapide, mais sans faire
+  converger la boucle.
+
+Pour k = 5, j'ai lancé les orbites de ⟨G, τ⟩ à 10 et 9 zéros, avec 1 h par orbite. 105 des 173 sont
+parties, c'est-à-dire les 18 à 10 zéros et 87 des 155 à 9 zéros.
+- 19 sont UNSAT. 11 le sont en 2 à 4 tours (33 à 56 s), les 8 autres en 8 à 29 tours (107 à 788 s).
+  Avec leurs images par τ, elles couvrent 31 orbites de G et 1 504 des 248 826 supports.
+- k5z9_062 a atteint 1 h au tour 51 sans conclure.
+- Les 84 autres ont été arrêtées sans conclure, 47 à 1 h et 37 à la main entre le tour 18 et le tour
+  46 (consigne d'arrêter ce qui ne converge pas).
+- k5z9_098 et k5z9_099 tournent encore (tour 37 à 14 h 30, fin à 1 h, vers 15 h 15).
+
+Aucun run n'a donné FOUND.
+
+### Ce qui ferme, deux lignes ou deux colonnes de même support de poids 3
+
+Pour k = 5, les 19 orbites UNSAT ont toutes deux lignes de Z égales de poids 3, ou deux colonnes
+égales de poids 3. Aucune des 84 orbites sans cette propriété n'a fermé. Parmi les 22 orbites qui
+l'ont, 19 ont fermé, une a atteint 1 h (k5z9_062) et deux tournent encore. Deux lignes r, s de même
+support J de poids 3 donnent, pour chaque j de J, un mot de C1 de poids 4 nul en j, sur {r, s} ∪ J
+privé de j. Je n'ai pas de preuve que cela force un mot de D de poids < 16. C'est une observation,
+qui n'a servi à écarter aucun support.
+
+Pour k = 4 l'observation ne sert pas, parce que 44 des 57 orbites ont deux colonnes égales de poids 3
+(une colonne de poids 3 parmi 4 lignes n'a que 4 supports possibles), et seules 2 ont fermé.
+
+À 8 zéros et moins pour k = 5, 201 orbites de ⟨G, τ⟩ ont une ligne ou une colonne de poids 3 répétée
+(liste `$WORK/o7/zeros/q5rep3`). Je ne les ai pas lancées.
+
+### Bilan
+
+Découper par les zéros ne fait pas converger la boucle paresseuse sur les supports génériques. Les
+sous-problèmes qui ferment sont ceux qui ont une structure répétée, et ils sont rares (48 des 9 261
+supports pour k = 4, 1 504 des 248 826 pour k = 5). Le gros des cas reste au niveau du support plein,
+d(D) = 12 à chaque tour et 1 400 à 1 900 mots appris par tour. La piste peut encore servir de
+découpage une fois la boucle accélérée par ailleurs, par exemple par le cassage de symétries de la
+piste 1, car les 57 orbites de k = 4 sont indépendantes et chaque tour y est 3 fois plus rapide.
