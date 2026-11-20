@@ -20,6 +20,8 @@ What the graph must be for dejavu to see the symmetries (notes/r4-order7.md, "de
 - The word set must be closed under the group: the seeded words of o7cegar.py (SEED=3, SEEDE=1) are
   (all coefficient vectors with at most 3 units, and all "E on two pairs" vectors). The words found
   round by round are not, and are left out.
+GRAPH=bits: a control, each entry as its 3 bits on the basis e1, x e1, x^2 e1 (the encoding of
+o7cegar.py) with the same parity vertices, to see which symmetries the 3-bit encoding hides.
 ZEROFILE (optional, the FIXFILE format of o7cegar.py): entries given as "zero r j" get a separate
 colour on their "exactly one" vertex, so dejavu computes the stabilizer of that zero pattern.
 Colours: 0 indicator, 1 exactly-one, 2 exactly-one of a forced-zero entry, 10 + c parity with
@@ -60,10 +62,25 @@ if zf:
 for r in range(k):
     for j in range(nc):
         one[r, j] = vert(2 if (r, j) in zeros else 1)
+        if os.environ.get("GRAPH") == "bits": continue
         for v in range(8):
             ind[r, j, v] = vert(0); E.append((one[r, j], ind[r, j, v]))
+BITS = os.environ.get("GRAPH") == "bits"                  # control: 3 bit vertices per entry instead of one-hot
+bitv = {}
+if BITS:
+    for r in range(k):
+        for j in range(nc):
+            for s in range(3):
+                bitv[r, j, s] = vert(0); E.append((one[r, j], bitv[r, j, s]))
 par = {}
 def parity(c, S):
+    if BITS:                                             # parity of the bits themselves
+        I = frozenset(bitv[where[b]] for b in S)
+        key = (c, I)
+        if key not in par:
+            par[key] = vert(10 + c)
+            for x in I: E.append((par[key], x))
+        return par[key]
     by = collections.defaultdict(int)                    # entry -> mask of its bits in S
     for b in S:
         r, j, s = where[b]; by[r, j] ^= 1 << s
