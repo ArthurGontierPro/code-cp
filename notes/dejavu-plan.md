@@ -96,3 +96,23 @@ Ce qu'on perd en calculant depuis le `.opb`, mesuré :
 
 Conséquence pour la chaîne : on écrit les parités en sommes partout où l'on veut casser des
 symétries avec preuve. C'est aussi l'encodage où baguette apprend le mieux (`dom/report.md`).
+
+## Implications
+
+1. Pour casser des symétries avec preuve, on écrit les parités en sommes (Σ x = 2y). Les chaînes de
+   XOR cachent tout le groupe à dejavu, et la règle de dominance ne peut pas utiliser ces symétries
+   directement. Les sommes sont aussi l'encodage où baguette apprend le mieux.
+2. Le modèle doit être clos sous le groupe : l'orbite des mots de poids minimal plutôt qu'une base,
+   l'ensemble complet des mots ajoutés d'avance plutôt que les mots trouvés tour par tour.
+3. Si une symétrie agit linéairement sur un codage en bits, il faut un codage où elle devient une
+   permutation (one-hot pour F8), ou se contenter de la partie visible.
+4. dejavu remplace le groupe écrit à la main. La piste 7 (`dom/`) supposait PSL(2, p). On peut
+   maintenant le lire sur le `.opb` et vérifier qu'on ne casse que des symétries de la formule
+   vérifiée.
+5. Pour baguette (M13-codes-leads-T2, détecter les symétries) : la détection doit se faire sur le
+   `.opb` que la preuve vérifie, et elle ne trouve rien sur un modèle de codes aplati avec
+   `bool_xor`. Un utilisateur qui veut la brisure doit écrire ses parités en sommes, ou baguette
+   devrait proposer une parité native symétrique.
+6. Pour R4, le modèle de la boucle paresseuse (3 bits, parités en chaînes partagées, normalisation)
+   ne montre aucune symétrie à dejavu. Ce qui est cassé là (normalisation TOPS, lex-leader de la
+   piste 1) reste justifié hors de la preuve.

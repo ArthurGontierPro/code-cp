@@ -91,4 +91,11 @@ Un benchmark multi-paradigmes (ajouté le 19/11, à faire plus tard)
    première passe de la phase 1 (distance minimale et existence de codes, 10 min par run) est faite
    le 19/11, voir `benchmark/README.md` et `notes/etat.md`.
 
+Détection des symétries par dejavu (ajouté le 20/11)
+
+10. Mettre dejavu (Markus Anders) dans la chaîne : `.opb` → dejavu → contraintes de brisure avec
+    pas `dom` → baguette → preuve fusionnée. Premières mesures dans `notes/dejavu-plan.md` : avec les
+    parités en sommes, dejavu retrouve tout le groupe sur le `.opb` (PSL(2, 47) pour QR48, M24 pour
+    Golay), avec les chaînes de XOR il ne trouve rien. Cela généralise la piste 7.
+
 Ordre proposé : 7, puis 1, avec 4 en parallèle côté baguette. 2 et 6 font de bons sujets d'étudiant.
