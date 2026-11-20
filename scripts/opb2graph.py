@@ -12,6 +12,14 @@ dominance rule of VeriPB can use). notes/dejavu-plan.md.
   to the literals that carry it. An "=" constraint is kept as such (not split in two). A constraint
   equal to an earlier one after normalization is dropped: its twin vertex would only add swaps of
   duplicate constraints, which inflate dejavu's group order (seen on aut.mzn).
+- A `min:` objective is one vertex of a colour of its own, joined (through coefficient vertices as
+  above, signs kept) to its literals, so that every automorphism keeps the objective. A `<=` row is
+  turned into `>=`, and anything that is not a list of "coefficient literal" pairs is refused
+  (non-linear terms, for instance). These two traps and the objective were found by a session that
+  looked for counterexamples ($WORK/dvcex/README.md).
+Known losses, not fixed here: two equivalent constraints written differently (2y1+2y2+2y3 >= 4 and
+y1+y2+y3 >= 2, or a coefficient above the degree) get different colours, since nothing divides by
+the gcd or saturates; and values of an order-encoded integer are only seen up to reversal.
 Also writes OUT.map: one line per literal vertex, "vertex literal" (vertex numbers as in the DIMACS
 file, 1-based), so that the generators of dejavu (0-based, `--gens-file`) can be read back.
 """
@@ -36,14 +44,24 @@ with op(inp, "rt") as f:
         line = line.strip()
         if not line or line.startswith("*"): continue
         line = re.sub(r"^@\S+\s+", "", line).rstrip(";").strip()
-        m = re.match(r"(.*?)\s*(>=|=)\s*(-?\d+)$", line)
-        if not m: sys.exit(f"cannot parse: {line[:120]}")
-        body, rel, d = m.group(1), m.group(2), int(m.group(3))
-        toks = body.split()
+        if line.startswith("min:"):                      # the objective: one vertex of its own colour, so
+            toks = line[4:].split(); obj = True          # that a symmetry must keep the objective
+            rel, d = "min", 0
+        else:
+            obj = False
+            m = re.match(r"(.*?)\s*(>=|<=|=)\s*(-?\d+)$", line)
+            if not m: sys.exit(f"cannot parse: {line[:120]}")
+            body, rel, d = m.group(1), m.group(2), int(m.group(3))
+            toks = body.split()
+        if len(toks) % 2 or not all(re.fullmatch(r"[+-]?\d+", c) and re.fullmatch(r"~?[A-Za-z_][\w\[\]]*", l)
+                                    for c, l in zip(toks[0::2], toks[1::2])):
+            sys.exit(f"not a linear pseudo-Boolean constraint (coefficient literal pairs): {line[:120]}")
+        if rel == "<=":                                  # Σ c l <= d  is  Σ -c l >= -d
+            toks = [str(-int(t)) if i % 2 == 0 else t for i, t in enumerate(toks)]; rel, d = ">=", -d
         terms = collections.defaultdict(int)
         for c, l in zip(toks[0::2], toks[1::2]):
             c = int(c)
-            if c < 0:                                    # c l = c - c ~l = c + |c| ~l
+            if c < 0 and not obj:                        # c l = c - c ~l = c + |c| ~l
                 d -= c; l = l[1:] if l.startswith("~") else "~" + l; c = -c
             terms[l] += c
         byc = collections.defaultdict(list)
