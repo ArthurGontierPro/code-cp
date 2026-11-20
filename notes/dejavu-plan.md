@@ -217,3 +217,36 @@ Je n'ai pas lancé les 19 instances d'optimisation `*_min`, qui n'ont pas de `.d
 instances de décision, et l'objectif somme tous les x avec le poids 1, donc il ne change pas le
 groupe. Je n'ai pas lancé non plus `linear.mzn` avec T ≥ 0, ni `aut.mzn` avec K = 3 (plusieurs Go
 à l'aplatissement).
+
+## La brisure avec preuve, à partir de dejavu (20/11)
+
+`scripts/dvbreak.py` et `scripts/dvrun.sh NOM DZN PROFONDEUR` (modèle `models/minweight_chk.mzn` en
+sommes, sans coordonnée fixée). dejavu tourne sur le `.opb` de baguette. On prend une coordonnée c1
+de plus grande orbite et on ajoute x_c1 ∨ ¬x_b pour chaque b de son orbite. Puis on colorie c1 à
+part, dejavu redonne le stabilisateur (les symétries qui restent), et on recommence avec c2, et
+ainsi de suite. Le témoin de chaque clause est un élément du stabilisateur courant qui envoie c_i sur
+b, produit des générateurs de dejavu le long d'une transversale. baguette résout le modèle avec les
+clauses, `domproof.merge` les retire et les redérive par `dom` (ordre x_c1, puis x_c2, …, un 1
+d'abord), et VeriPB vérifie la preuve fusionnée. Le même calcul avec des témoins faux (la seule
+transposition de x_ci et x_b) doit être refusé.
+
+| instance | groupe | orbites | clauses | nœuds sans → avec | preuve fusionnée | témoins faux |
+|---|---|---|---|---|---|---|
+| Hamming, poids ≤ 2 (UNSAT) | 1 344, AGL(3, 2) | 8, 7, 6 | 18 | 15 → 5 | vérifiée | refusés |
+| Hamming, poids ≤ 4 (SAT) | 1 344 | 8, 7, 6 | 18 | 4 → 4 | vérifiée | refusés |
+| Golay, poids ≤ 4 (UNSAT), 3 niveaux | M24 | 24, 23, 22 | 66 | 209 → 21 | vérifiée, 0,21 s | refusés |
+| même, 5 niveaux | M24 | 24, 23, 22, 21, 20 | 105 | 209 → 9 | vérifiée, 0,28 s | refusés |
+| Golay, poids ≤ 8 (SAT), 3 ou 5 niveaux | M24 | | 66 ou 105 | 24 → 24 | vérifiée | refusés |
+| QR32, poids ≤ 4 (UNSAT) | 14 880, PSL(2, 31) | 32, 31, 15 | 75 | 217 → 21 | vérifiée, 0,17 s | refusés |
+| QR48, poids ≤ 4 (UNSAT) | 51 888, PSL(2, 47) | 48, 47, 23 | 115 | 11 491 → 45, 347 s → 2,3 s | vérifiée, 14,9 s | refusés |
+
+Remarques.
+- Sur Hamming, dejavu trouve le groupe complet du code, AGL(3, 2), plus grand que le PSL(2, 7) que
+  la chaîne de `dom/` utilisait à la main.
+- Le troisième niveau suit le groupe. PSL(2, p) est 2-transitif mais pas 3-transitif, donc le
+  stabilisateur de deux points a deux orbites (15 et 15 pour QR32, 23 et 23 pour QR48), et la
+  troisième coordonnée n'est forcée que si le support touche son orbite. La chaîne de `dom/`
+  utilisait l'homogénéité d'ordre 3 (les ensembles de 3 points), que la chaîne de stabilisateurs
+  ne voit pas.
+- Rien n'est écrit à la main : ni le groupe, ni les témoins, ni le relèvement aux variables
+  auxiliaires (les y des sommes et leurs échelles d'ordre suivent dans les générateurs de dejavu).
