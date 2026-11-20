@@ -12,6 +12,11 @@ NORM (default k3): the normalization of M.
   k3    every entry nonzero, M[0][j] = 1 and M[r][0] = 1 (valid for k = 3, see scripts/o7k3.py).
   tops  the top nonzero entry of each column is 1, then the leftmost other nonzero entry of each
         row (the TOPS constraint of the model, valid for every k).
+  full  the full-support case only (every entry of M nonzero, first row and column 1, as k3), plus
+        a lex-leader on the exponents of the free entries for every permutation of cycles that keeps
+        E's pairs and the information set (sym_group, 384 for k = 4, 64 for k = 5) composed with the
+        Frobenius: after a permutation the renormalized exponents are f(e[r][j] - e[r][0] - e[0][j]
+        + e[0][0]) mod 7, written with int_lin_eq. FlatZinc path only.
 The information set is cycles 0..k-1. For k = 4 and 5 this is no loss: a union of two pairs of E
 that carries a weight-4 word of C1⊥ (or C1) gives, with the E word on those 4 cycles, a word of
 weight 12 (weight 3 per cycle). So every union of two pairs is an information set of C1 when k = 4,
@@ -96,7 +101,26 @@ def decompose(w):
 
 # normalization
 ONE, ZERO, NZ = set(), set(), []
-if norm == "k3":
+def sym_group():
+    """the permutations of the 10 cycles that keep E's pairs and the information set {0..k-1}, as
+    (row permutation, column permutation) of M: new row rr is old row R[rr], new column jj old column C[jj]"""
+    import itertools
+    pairs = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 9)]
+    G = set()
+    for perm in itertools.permutations(range(5)):
+        for sw in range(32):
+            p = [0] * 10                                  # p[c] = image of cycle c
+            for i, (x, y) in enumerate(pairs):
+                tx, ty = pairs[perm[i]]
+                if sw >> i & 1: tx, ty = ty, tx
+                p[x], p[y] = tx, ty
+            if all((p[c] < k) == (c < k) for c in range(10)):
+                inv = [0] * 10
+                for c in range(10): inv[p[c]] = c
+                G.add((tuple(inv[r] for r in range(k)), tuple(inv[k + j] - k for j in range(nc))))
+    return sorted(G)
+
+if norm in ("k3", "full"):                              # full support: first row and column of M are 1
     for r in range(k):
         for j in range(nc):
             NZ.append([bit(r, j, s) for s in range(3)])
@@ -104,6 +128,8 @@ if norm == "k3":
                 ONE.add(bit(r, j, 0)); ZERO |= {bit(r, j, 1), bit(r, j, 2)}
 elif norm == "tops":
     pass                                                 # the TOPS constraints of the model
+if norm == "full":                                       # + lex-leader on the exponents, see write_fzn
+    GROUP = sym_group()
 else:
     sys.exit(f"unknown NORM {norm}")
 
@@ -170,6 +196,60 @@ def write_fzn():
                     C.append(f"bool_clause([{','.join(above + pos)}],[{','.join([nz[r][j]] + neg)}])")
                     left = [g[r][j2] for j2 in range(j)]
                     C.append(f"bool_clause([{','.join(left + pos)}],[{','.join([g[r][j]] + neg)}])")
+    if norm == "full":
+        # exponent e[r][j] in 0..6 of each free entry (r, j >= 1): entry = x^e e1, linked to its bits
+        pat = []
+        for v in range(7):                                   # bits of x^v e1 on the basis e1, x e1, x^2 e1
+            for m in range(1, 8):
+                blk = (rot(E1, 0) if m & 1 else 0) ^ (rot(E1, 1) if m & 2 else 0) ^ (rot(E1, 2) if m & 4 else 0)
+                if blk == rot(E1, v): pat.append(m)
+        assert sorted(pat) == list(range(1, 8))
+        ev = {}
+        for r in range(1, k):
+            for j in range(1, nc):
+                e = ev[r, j] = var("0..6")
+                bb = [mbn[bit(r, j, s) - 1] for s in range(3)]
+                for v in range(7):
+                    y = var(); C.append(f"int_eq_reif({e},{v},{y})")
+                    pos = [bb[s] for s in range(3) if not pat[v] >> s & 1]
+                    neg = [bb[s] for s in range(3) if pat[v] >> s & 1]
+                    C.append(f"bool_clause([{','.join([y] + pos)}],[{','.join(neg)}])")   # bits = pat -> e = v
+                    for s in range(3):                                                   # e = v -> bits = pat
+                        C.append(f"bool_clause([{bb[s]}],[{y}])" if pat[v] >> s & 1 else f"bool_clause([],[{y},{bb[s]}])")
+        E = lambda r, j: ev.get((r, j))                     # None on the fixed first row and column (exponent 0)
+        free = sorted(ev)
+        nlex = 0
+        for (R, Cc) in GROUP:
+            for t in range(3):
+                if t == 0 and R == tuple(range(k)) and Cc == tuple(range(nc)): continue
+                f = 2 ** t
+                hs = []
+                for (r, j) in free:                         # h = f (s(r,j) - s(r,0) - s(0,j) + s(0,0)) mod 7, s(rr,jj) = e[R[rr]][Cc[jj]]
+                    terms = {}
+                    for (rr, jj, c) in ((r, j, 1), (r, 0, -1), (0, j, -1), (0, 0, 1)):
+                        x = E(R[rr], Cc[jj])
+                        if x is not None: terms[x] = terms.get(x, 0) + c * f
+                    terms = {x: c for x, c in terms.items() if c % 7}
+                    if not terms: hs.append(0); continue
+                    lo = sum(min(0, 6 * c) for c in terms.values()); hi = sum(max(0, 6 * c) for c in terms.values())
+                    h = var("0..6"); q = var(f"{(lo - 6) // 7}..{hi // 7}")
+                    xs = list(terms); cs = [terms[x] for x in xs]
+                    C.append(f"int_lin_eq([{','.join(map(str, cs + [-1, -7]))}],[{','.join(xs + [h, q])}],0)")
+                    hs.append(h)
+                prev = None                                  # e <=lex h, with prefix-equality literals
+                for (r, j), h in zip(free, hs):
+                    e = ev[r, j]
+                    c = var(); C.append(f"int_le_reif({e},{h},{c})" if isinstance(h, str) else f"int_le_reif({e},{h},{c})")
+                    C.append(f"bool_clause([{c}],[{prev}])" if prev else f"bool_clause([{c}],[])")
+                    eq = var(); C.append(f"int_eq_reif({e},{h},{eq})")
+                    p2 = var()
+                    if prev:
+                        C.append(f"array_bool_and([{prev},{eq}],{p2})")
+                    else:
+                        C.append(f"bool_eq({eq},{p2})")
+                    prev = p2
+                nlex += 1
+        L.append(f"% {nlex} lex-leader constraints over {len(free)} exponents")
     par = {}                                                 # sorted tuple of bits -> variable
     def parity(S):
         S = tuple(sorted(S))
