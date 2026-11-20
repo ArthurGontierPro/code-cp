@@ -79,9 +79,10 @@ Ce qu'on perd en calculant depuis le `.opb`, mesuré :
 - **Les chaînes de XOR perdent tout.** La variable auxiliaire acc_t d'une chaîne vaut la parité des t
   premières coordonnées du mot, dans l'ordre des coordonnées. Une permutation des coordonnées envoie
   le mot sur un autre mot, dont la chaîne n'a pas les mêmes préfixes, et aucune variable n'est
-  l'image de acc_t. Un témoin de dominance envoie une variable sur un littéral, donc ce n'est pas
-  seulement dejavu qui ne voit rien, c'est la règle de dominance elle-même qui ne peut pas s'en
-  servir. Avec les sommes (Σ x = 2y), les y suivent les mots et tout le groupe reste visible,
+  l'image de acc_t. Un témoin de dominance envoie une variable sur un littéral, donc la règle de
+  dominance ne peut pas utiliser ces symétries directement. Il faudrait d'abord introduire dans la
+  preuve les variables des chaînes permutées (par la règle de redondance) et prouver leur
+  équivalence, ce qui coûte cher. Avec les sommes (Σ x = 2y), les y suivent les mots et tout le groupe reste visible,
   échelles d'ordre de baguette comprises.
 - **Le choix des contraintes de parité.** La base de 24 mots ne garde aucune symétrie, alors que le
   problème a les mêmes. Il faut un ensemble de contraintes clos sous le groupe (l'orbite), ce que
