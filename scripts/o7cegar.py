@@ -128,10 +128,10 @@ if norm in ("k3", "full"):                              # full support: first ro
                 ONE.add(bit(r, j, 0)); ZERO |= {bit(r, j, 1), bit(r, j, 2)}
 elif norm == "tops":
     pass                                                 # the TOPS constraints of the model
-if norm == "full":                                       # + lex-leader on the exponents, see write_fzn
-    GROUP = sym_group()
 else:
     sys.exit(f"unknown NORM {norm}")
+if norm == "full":                                       # + lex-leader on the exponents, see write_fzn
+    GROUP = sym_group()
 
 ff = os.environ.get("FIXFILE")
 if ff:                                                   # lines "zero r j" / "nonzero r j" (0-based r < k, j < 10-k)
