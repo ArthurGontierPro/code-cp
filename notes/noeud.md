@@ -34,6 +34,9 @@ Gurobi tourne avec une licence académique liée à la machine, rangée dans
 fataepyc-07. Pour un autre nœud, il faut une autre licence, obtenue avec `grbgetkey --path` sur ce
 nœud depuis le réseau de l'université. Le fichier ne va jamais dans le dépôt.
 
+baguette écrit une preuve par défaut, même sans `--proof`. Pour mesurer sans preuve, il faut
+`--no-proof` (le compteur `stats: rup` doit alors être vide).
+
 Pour aplatir un modèle pour baguette, on passe sa bibliothèque à MiniZinc avec
 `-c --solver /scratch/arthur/baguette-b403e28/tools/baguette.msc`, puis on lance `main.exe` sur le
 `.fzn` (voir `benchmark/solvers/baguette/run.sh`).
