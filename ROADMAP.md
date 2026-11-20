@@ -96,6 +96,9 @@ Détection des symétries par dejavu (ajouté le 20/11)
 10. Mettre dejavu (Markus Anders) dans la chaîne : `.opb` → dejavu → contraintes de brisure avec
     pas `dom` → baguette → preuve fusionnée. Premières mesures dans `notes/dejavu-plan.md` : avec les
     parités en sommes, dejavu retrouve tout le groupe sur le `.opb` (PSL(2, 47) pour QR48, M24 pour
-    Golay), avec les chaînes de XOR il ne trouve rien. Cela généralise la piste 7.
+    Golay), avec les chaînes de XOR il ne trouve rien. Cela généralise la piste 7. Côté baguette,
+    c'est le jalon M15-symmetry (ouvert le 20/11) : dejavu à côté de baguette et pas dedans, d'abord
+    l'étude des dernières versions de dejavu et des papiers de Markus Anders, puis la chaîne, puis
+    une brisure qui suit la recherche (l'idée de Ciaran).
 
 Ordre proposé : 7, puis 1, avec 4 en parallèle côté baguette. 2 et 6 font de bons sujets d'étudiant.
