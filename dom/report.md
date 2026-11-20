@@ -261,23 +261,30 @@ gives nodes and time. A cell without an answer gives the nodes visited in the ho
 Under the shared search, the new binary visits exactly the trees of the old one in every cell where
 both finish, so the gain is in the cost per node only. It is 1.4 to 16 times faster, the most on the
 XOR clauses (two coordinates, 1,710 s against 109 s). The cost per node is still far above the other CP
-solvers on the same tree. On the basis with XOR clauses, measured on 2026-11-19 one run after the
-other (solve time, without flattening):
+solvers on the same tree. On the basis with XOR clauses, measured on 2026-11-20 one run after the
+other on an idle node (load 4; solve time for the MiniZinc solvers, wall time for baguette, which
+includes reading the FlatZinc):
 
 | nodes per second | 3 fixed (29,779 nodes) | 2 fixed (108,699) | weight ≤ 4 (16,451) |
 |---|---|---|---|
-| Gecode 6.4.0 | 215,000 | 224,000 | 189,000 |
-| Chuffed (same tree) | 200,000 | 211,000 | 181,000 |
-| GCS | 61,000 | 62,000 | 55,000 |
-| baguette b403e28, no proof | 1,190 | 960 | 1,650 |
-| baguette b403e28, with proof | 1,190 | 980 | 1,630 |
+| Gecode 6.4.0 | 213,000 | 225,000 | 189,000 |
+| Chuffed (same tree) | 204,000 | 212,000 | 183,000 |
+| GCS | 61,000 | 63,000 | 57,000 |
+| baguette b403e28, `--no-proof` | 2,870 | 1,820 | 3,430 |
+| baguette b403e28, with proof | 1,640 | 1,220 | 1,840 |
 
-Writing the proof costs nothing measurable. A profile of the two-coordinate run (perf, 40 s, no
-proof) has no hot spot. Counting the time spent in each function itself, 30 % of the samples are
-in the engine (store, domains, wakes, advisors, watch lists), 15 % in hashing and comparing literals
-although no proof is written, 11 % in the PB propagator of the two weight bounds 1 ≤ Σ x ≤ 8, 10 %
-in the garbage collector and allocation, 9 % in OCaml closure calls and only 4 % in clause
-propagation, which is the whole model here.
+Writing the proof makes baguette 1.5 to 1.9 times slower on the XOR clauses (the two-coordinate proof
+is 733 MB of `rup` lines) and 1.03 to 1.16 times slower on the sums. Without proof it is still 70 to
+120 times slower per node than Gecode. A profile of the two-coordinate run (perf, 40 s,
+`--no-proof`) has no hot spot. Counting the time spent in each function itself, 40 % of the samples
+are in the engine (store, domains, wakes, advisors, watch lists), 17 % in the PB propagator of the
+two weight bounds 1 ≤ Σ x ≤ 8 (`Pb.status` alone 9.5 %), 8 % in OCaml closure calls, 6 % in the
+garbage collector and allocation, 6 % in clause propagation, which is the whole rest of the model,
+and 5 % in hashing and comparing literals.
+
+(An earlier version of this section, of 2026-11-19, said that the proof costs nothing and that 15 %
+of the time went to hashing literals without a proof. Those "no proof" runs lacked `--no-proof`, and
+baguette writes a proof by default, so both runs were writing one.)
 
 Activity-based search (`act`) shrinks the search on the sums in every cell, by 16 % to 46 % (690
 nodes against 1,273, 8,596 against 15,945), and is then baguette's best setting. On the XOR clauses it

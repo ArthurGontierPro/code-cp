@@ -38,12 +38,15 @@ Le journal de chaque tour est dans `$WORK/o7/<nom>.log`, les PID dans `<nom>.pid
   deux compteurs sur le même modèle (108 699 nœuds, 54 350 échecs). Chuffed parcourt donc l'arbre
   de GCS, et son apprentissage n'élague presque rien sous la recherche fixe. La version précédente
   disait qu'il en élaguait la moitié.
-- Les nœuds par seconde sur le même arbre (base, XOR, mesurés un run après l'autre) : Gecode
-  190 000 à 224 000, Chuffed 180 000 à 211 000, GCS 55 000 à 62 000, baguette b403e28 960 à 1 650.
-  La preuve ne coûte rien de mesurable. Le profil de baguette n'a pas de point chaud (moteur 30 %,
-  hachage et comparaison de littéraux 15 % sans preuve, propagateur PB des deux bornes de poids
-  11 %, GC 10 %, clauses 4 %). Sur les sommes sans symétrie, ses 23 298 contraintes PB apprises,
-  toutes gardées, tournent 8 631 fois par nœud (13 nœuds par seconde).
+- Les nœuds par seconde sur le même arbre (base, XOR, mesurés le 20/11 sur le nœud presque vide) :
+  Gecode 189 000 à 225 000, Chuffed 183 000 à 212 000, GCS 57 000 à 63 000, baguette b403e28 1 820 à
+  3 430 avec `--no-proof` et 1 220 à 1 840 avec preuve. La preuve rend baguette 1,5 à 1,9 fois plus
+  lent sur les XOR, et 1,03 à 1,16 fois sur les sommes. Le profil sans preuve n'a pas de point chaud
+  (moteur 40 %, propagateur PB des deux bornes de poids 17 %, appels de fermetures 8 %, GC 6 %,
+  clauses 6 %, hachage de littéraux 5 %). Sur les sommes sans symétrie, ses 23 298 contraintes PB
+  apprises, toutes gardées, tournent 8 631 fois par nœud (13 nœuds par seconde). Attention :
+  baguette écrit une preuve par défaut, et il faut `--no-proof` pour s'en passer. Les mesures du 19/11
+  « sans preuve » en écrivaient une.
 - R4, ordre 7 (`notes/r4-order7.md`). D0 = E est fixé (lemme 4.1 de Feulner et Nebe), et on travaille
   sur le code D de longueur 70. Le cas k = 3 est exclu par énumération (7 200 M normalisées,
   toutes d(D) = 8, la ligne k = 3 du tableau I) et par CP (UNSAT à la racine). Un mot de poids 12
