@@ -65,6 +65,18 @@ Le journal de chaque tour est dans `$WORK/o7/<nom>.log`, les PID dans `<nom>.pid
 - R4, k = 4 et 5 : la boucle paresseuse ne converge pas en quelques heures. Les chiffres et les
   pistes sont dans `notes/r4-order7.md`.
 
+### Fait le 20/11
+
+- dejavu (`notes/dejavu-plan.md`) : détection sur le `.opb`, brisure par chaîne de stabilisateurs
+  prouvée par `dom` et vérifiée (Hamming, Golay, QR32, QR48 ; QR48 poids ≤ 8 de 1 220 s à 48 s),
+  recensement du benchmark, campagne `phase1-dv`, jalon M15-symmetry dans baguette.
+- R4, trois pistes pour k = 4 et 5, aucune ne ferme. Piste 1 (lex sur les exposants, cas sans zéro) :
+  d(D) reste 12 après 43 et 59 tours. Piste 2 (familles de mots ajoutées d'avance) : la classe
+  (2, 4, 2) touche presque toutes les M mais compte 2,5 millions de vecteurs, et les familles
+  essayées ne changent rien. Piste 3 (motifs de zéros) : 2 orbites sur 57 fermées pour k = 4, 19 sur
+  105 lancées pour k = 5. Toutes les orbites fermées de k = 5 ont deux lignes ou deux colonnes
+  égales de poids 3 dans le motif, une observation non démontrée.
+
 ### Reste à faire
 
 1. R4 ordre 7, k = 4 et 5 : lire où en sont les boucles. Si aucune n'a fini, choisir une des pistes de
