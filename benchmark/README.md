@@ -138,3 +138,37 @@ au bout de 3 700 s, soit 28 000 par seconde, avec `backjumps=0` et 2 090 purges 
 clauses apprises. Ses clauses ne lui font sauter aucun niveau. Comme il n'a pas fini, on ne sait pas si
 elles élaguent une partie de l'arbre, mais par échec il est 3,3 fois plus lent que Gecode. Sur QR48, où les runs durent moins d'une seconde, les deux allaient à la
 même vitesse (`dom/report.md`, section 4.7).
+
+## Les symétries de dejavu (20/11, `results/phase1-dv/`)
+
+Les 10 instances de la phase 1 dont le groupe n'est pas trivial (`notes/dejavu-plan.md`), en
+version `fdv` : sans coordonnée fixée, avec les clauses x_c ∨ ¬x_b de la chaîne de stabilisateurs de
+dejavu sur 3 niveaux (`gen/phase1dv.py`, `writers/write.py` lit le champ `clauses`). Mêmes limites
+que la phase 1 (600 s, 32 Go par run), 315 runs, aucune réponse fausse. On compare à `f0` (sans
+brisure) et `f3` (3 coordonnées fixées à la main) de la phase 1. Les deux campagnes n'ont pas
+tourné le même jour, avec 92 runs à la fois pour la phase 1 contre environ 90 pour celle-ci.
+
+Instances résolues, sur 31 ou 32 configurations :
+
+| instance | f0 | f3 | fdv | prétraitement dejavu |
+|---|---|---|---|---|
+| qr8, qr24 (base de H), qr24orb, qr32orb | 30 à 32 | 31 ou 32 | 31 ou 32 | 0,1 à 0,8 s |
+| qr48orb_w8 (UNSAT) | 9 | 27 | 26 | 79 s |
+| qr48orb_w12 (SAT) | 28 | 27 | 27 | 106 s |
+
+Sur qr48orb_w8, la chaîne dejavu donne à peu près les temps de f3, avec un rapport fdv/f3 entre 0,7
+et 1,3 pour la plupart des solveurs (Kissat 4,4 contre 4,8 s, CaDiCaL 9,3 contre 9,6 s, RoundingSat
+12,2 contre 12,5 s, baguette en sommes 61 contre 57 s, SCIP 19 contre 14 s). Exact (5,8 contre
+17,1 s) et Gurobi (12 contre 29 s) y perdent. La configuration qui manque est trellis-dp, qui ne lit
+que les coordonnées fixées et pas les clauses. Il faut ajouter les 79 s de dejavu, une fois par
+instance pour tous les solveurs. Pour CryptoMiniSat en XOR natifs (0,2 s) ou Kissat, c'est plus
+que le temps de résolution.
+
+Sur l'instance SAT qr48orb_w12, aucune brisure ne fait gagner, et plusieurs solveurs y perdent dans
+les deux versions (HiGHS 4,3 s sans brisure contre 25 s, CP-SAT en sommes 176 contre 332 s, HiGHS par
+MiniZinc en XOR 126 s contre « pas de réponse »). Sur les petites instances, tout le monde finit en
+moins d'une seconde dans les trois versions.
+
+Un run de Chuffed avait été lu UNKNOWN alors qu'il prouvait UNSAT, parce qu'un avertissement de
+MiniZinc était sur la même ligne que `=====UNSATISFIABLE=====`. Les wrappers MiniZinc cherchent
+maintenant le marqueur dans la ligne (`763b919`). C'était le seul cas dans toutes les campagnes.
