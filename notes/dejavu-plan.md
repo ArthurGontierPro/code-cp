@@ -250,3 +250,31 @@ Remarques.
   ne voit pas.
 - Rien n'est écrit à la main : ni le groupe, ni les témoins, ni le relèvement aux variables
   auxiliaires (les y des sommes et leurs échelles d'ordre suivent dans les générateurs de dejavu).
+
+## Les contre-exemples d'une autre session (20/11, `$WORK/dvcex/README.md`)
+
+Aucune fausse symétrie, sauf une, avec un objectif (voir plus bas). Chaque générateur envoie chaque
+contrainte de l'`.opb` sur une contrainte de l'`.opb`. Les cas trouvés sont des symétries du modèle que
+dejavu ne voit pas.
+- Deux contraintes équivalentes écrites différemment ont des couleurs différentes, parce que ni
+  MiniZinc ni baguette ne divisent par le pgcd ni ne saturent (2y1+2y2+2y3 ≥ 4 contre x1+x2+x3 ≥ 2 :
+  36 au lieu de 72 ; un coefficient 5 au-dessus du degré 2 : 4 au lieu de 8). On pourrait
+  normaliser avant de colorier, mais la preuve devrait alors dériver l'image normalisée.
+- Les valeurs d'un entier codé par ordre [c ≥ k] ne sont vues qu'au renversement près (3-coloration
+  d'un triangle : 12 au lieu de 36).
+- Avec un objectif, dejavu trouvait une « symétrie » qui envoie l'optimum sur une solution moins
+  bonne. `opb2graph.py` refusait déjà `min:`. Depuis `3b4667a`, l'objectif est un sommet de couleur
+  unique, et le cas ne donne plus que l'identité. Le même commit lit correctement un `<=` (il était lu
+  comme `>=`) et refuse un terme non linéaire.
+- Sur nos modèles, le partage des XOR par la plus petite ligne (`X[s] = X[s − low(s)] xor M[low(s)]`,
+  dans golay.mzn, code.mzn, linear.mzn et linear_dom.mzn) garde les permutations de lignes à K = 2
+  (12!², avec les colonnes) et les perd dès K = 3 (12! × 2). Il faudrait écrire les X[s] en sommes.
+- Dans les modèles de réseaux (`shortvec.mzn`), les variables sont les coordonnées u dans une base G.
+  Un automorphisme agit sur u par une matrice, pas par une permutation, comme les 3 bits de F8 dans
+  R4. Sur Leech (M = 2, HALF = 12), dejavu ne trouve qu'un groupe d'ordre 20.
+
+Conséquence pour la direction réseaux : pour que dejavu voie les symétries de Leech (son groupe
+contient 2¹²·M24, qui agit sur les 24 coordonnées par permutations et changements de signe), il faut
+prendre pour variables les 24 coordonnées du vecteur v = uG, avec v ∈ L comme contrainte. Les
+changements de signe deviennent alors des renversements de l'encodage par ordre, si le domaine de
+chaque coordonnée est symétrique.
