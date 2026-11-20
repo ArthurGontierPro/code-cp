@@ -24,7 +24,10 @@ in s (default 3600), ENC (1 XOR, 2 sums, MiniZinc path only), MZN, DMIN, CHUFFED
 baguette needs), FROB (1: add with each light word its images by the Frobenius x -> x^2, which fixes
 E, the scalar 1 and so the TOPS normalization: they are light words of D(Frob M), another solution
 the next rounds would otherwise have to find), NSOL (solutions per round, FlatZinc path: the light
-words of all of them are added). PIDs go to OUT.pid.
+words of all of them are added), SEEDFILE (extra coefficient keys, one per line
+"eu a_0 .. a_{k-1} b_0 .. b_{9-k}", each a 7-bit block: a_r in K1, b_j in K2, as in word_terms),
+FIXFILE (lines "zero r j" or "nonzero r j": force an entry of M, 0-based). Each round appends its
+solutions to OUT.sols as "round bits" (the bits of M in the order of bit(r, j, s)). PIDs go to OUT.pid.
 """
 import os, sys, subprocess, re, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -103,6 +106,16 @@ elif norm == "tops":
     pass                                                 # the TOPS constraints of the model
 else:
     sys.exit(f"unknown NORM {norm}")
+
+ff = os.environ.get("FIXFILE")
+if ff:                                                   # lines "zero r j" / "nonzero r j" (0-based r < k, j < 10-k)
+    for line in open(ff):
+        v = line.split()
+        if not v or v[0].startswith("#"): continue
+        r, j = int(v[1]), int(v[2]); assert 0 <= r < k and 0 <= j < nc, line
+        if v[0] == "zero": ZERO |= {bit(r, j, s) for s in range(3)}
+        elif v[0] == "nonzero": NZ.append([bit(r, j, s) for s in range(3)])
+        else: sys.exit(f"FIXFILE: bad line {line!r}")
 
 words = {}                                               # (eu, a, b) -> terms
 def write_dzn():
@@ -209,6 +222,14 @@ def seed_words():
         for chosen in itertools.combinations(units, size):
             for vals in itertools.product(range(7), repeat=size):
                 add(0, chosen, vals)
+    sf = os.environ.get("SEEDFILE")
+    if sf:                                              # extra keys, one per line: eu a_0..a_{k-1} b_0..b_{nc-1}
+        for line in open(sf):
+            v = line.split()
+            if not v or v[0].startswith("#"): continue
+            v = list(map(int, v)); assert len(v) == 1 + k + nc, line
+            key = (v[0], tuple(v[1:1 + k]), tuple(v[1 + k:]))
+            if key not in words: words[key] = word_terms(*key)
     if os.environ.get("SEEDE", "0") == "1":
         pairs = [(0, 1), (2, 3), (4, 5), (6, 7), (8, 9)]
         for p1, p2 in itertools.combinations(range(5), 2):
@@ -252,6 +273,9 @@ while True:
     if not sols:
         say(f"round {rnd}: no solution ({dt:.1f} s) {stats}\n{res[-2000:]}"); break
     new = 0; nlight = 0; minws = []
+    with open(out + ".sols", "a") as f:                  # one line per solution: round, then the bits of M
+        for sol in sols:
+            f.write(f"{rnd} " + "".join("1" if v.strip() == "true" else "0" for v in sol.split(",")) + "\n")
     for sol in sols:
         mb = [v.strip() == "true" for v in sol.split(",")]
         M = [[entry(mb, r, j) for j in range(nc)] for r in range(k)]
